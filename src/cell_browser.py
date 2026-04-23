@@ -140,9 +140,9 @@ def render():
                 arrangement="snap", 
                 node=dict(
                     pad=15,
-                    thickness=20,
+                    thickness=25,
                     line=dict(color="black", width=1),
-                    label=labels
+                    label=labels,
                 ),
                 link=dict(
                     source=source,
@@ -153,7 +153,7 @@ def render():
         ]
     )
 
-    fig_sankey.update_layout(height=500)
+    fig_sankey.update_layout(height=600,width = 500)
 
     st.plotly_chart(fig_sankey, use_container_width=True)
 
