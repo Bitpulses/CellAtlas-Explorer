@@ -4,8 +4,7 @@ from calendar import c
 import streamlit as st
 import pandas as pd
 from utils.load_data import get_adata
-import datashader as ds
-import datashader.transfer_functions as tf
+from data.data_config import dataconfig
 import pandas as pd
 import plotly.express as px
 
@@ -38,13 +37,14 @@ def render():
         st.markdown("<div style='height:55px;'></div>", unsafe_allow_html=True)
         st.metric("Cells", f"{adata.n_obs:,}")
         st.metric("Genes", f"{adata.n_vars:,}")
-        st.metric("Donors / Samples", adata.obs["donor"].nunique())        # auto sel celltype column
-        celltype_col = None
-        for col in ["cluster","clusters","celltype", "cell_type", "annotation"]:
-            if col in adata.obs.columns:
-                celltype_col = col
-                break
 
+        samples_col = dataconfig.get("samples_column_name", None)
+        if samples_col:
+            n_samples = adata.obs[samples_col].nunique()
+            st.metric("Donors / Samples", n_samples)
+                        # auto sel celltype column
+        #celltype_col = dataconfig["celltype_column_name"]
+        celltype_col  = dataconfig.get("celltype_column_name", None)
         if celltype_col:
             n_celltypes = adata.obs[celltype_col].nunique()
             st.metric("Celltypes", n_celltypes)
@@ -65,7 +65,7 @@ def render():
         )
             
     with c2:
-        group_col = "clusters"
+        group_col = celltype_col
         if "X_umap" in adata.obsm:
             df = pd.DataFrame(
                 adata.obsm["X_umap"],
@@ -131,7 +131,7 @@ def render():
             st.warning("No UMAP found")
 
     with c3:
-        cell_counts = adata.obs["clusters"].value_counts().reset_index()
+        cell_counts = adata.obs[celltype_col].value_counts().reset_index()
         cell_counts.columns = ["cell_type", "count"]
 
         fig = px.pie(
