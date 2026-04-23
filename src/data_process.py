@@ -7,6 +7,8 @@ import plotly.express as px
 import scanpy as sc
 import scanpy.external as sce
 
+from data.data_config import dataconfig
+
 
 # =========================
 # Init
@@ -79,7 +81,9 @@ def render():
         return
 
     #  category（
-    obs["donor"] = obs["donor"].astype("category")
+    #sample_col = dataconfig['samples_column_name']
+    sample_col  = dataconfig.get("samples_column_name", None)
+    obs[sample_col] = obs[sample_col].astype("category")
 
     # ========= 4 colunm =========
     c1, c2, c3, c4 = st.columns(4)
@@ -87,9 +91,9 @@ def render():
     def plot_violin(col_name, title, log=False):
         fig = px.violin(
             obs,
-            x="donor",   
+            x=sample_col,   
             y=col_name,
-            color="donor",  
+            color=sample_col,  
             box=True,
             points=False
         )
