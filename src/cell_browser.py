@@ -49,67 +49,68 @@ def render():
 
     st.divider()
 
-    # =========================
-    # 1️⃣ Celltype Bar Plot
-    # =========================
-    st.subheader("📊 Cell Type Distribution")
+    col1, col2 = st.columns([1, 1]) 
+    with col1:
+        # =========================
+        # 1️⃣ Celltype Bar Plot
+        # =========================
+        st.subheader("📊 Cell Type Distribution")
 
-    cell_counts = obs[celltype_col].value_counts().reset_index()
-    cell_counts.columns = ["celltype", "count"]
+        cell_counts = obs[celltype_col].value_counts().reset_index()
+        cell_counts.columns = ["celltype", "count"]
 
-    fig_bar = px.bar(
-        cell_counts,
-        x="celltype",
-        y="count",
-        color="celltype",
-        color_discrete_sequence=px.colors.qualitative.Set3
-    )
+        fig_bar = px.bar(
+            cell_counts,
+            x="celltype",
+            y="count",
+            color="celltype",
+            color_discrete_sequence=px.colors.qualitative.Set3
+        )
 
-    fig_bar.update_layout(
-        height=400,
-        showlegend=False
-    )
+        fig_bar.update_layout(
+            height=400,
+            showlegend=False
+        )
 
-    fig_bar.update_xaxes(tickangle=-45)
+        fig_bar.update_xaxes(tickangle=-45)
 
-    st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, use_container_width=True)
 
-    st.divider()
+    with col2:
+        # =========================
+        # 2️⃣ Group × Celltype Composition
+        # =========================
+        st.subheader("📊 Group Composition")
 
-    # =========================
-    # 2️⃣ Group × Celltype Composition
-    # =========================
-    st.subheader("📊 Group Composition")
+        comp_df = (
+            obs.groupby([group_col, celltype_col])
+            .size()
+            .reset_index(name="count")
+        )
 
-    comp_df = (
-        obs.groupby([group_col, celltype_col])
-        .size()
-        .reset_index(name="count")
-    )
+        # Normalize to proportion
+        comp_df["fraction"] = comp_df.groupby(group_col)["count"].transform(lambda x: x / x.sum())
 
-    # Normalize to proportion
-    comp_df["fraction"] = comp_df.groupby(group_col)["count"].transform(lambda x: x / x.sum())
+        mode = st.radio("Mode", ["Count", "Fraction"], horizontal=True)
 
-    mode = st.radio("Mode", ["Count", "Fraction"], horizontal=True)
+        y_val = "count" if mode == "Count" else "fraction"
 
-    y_val = "count" if mode == "Count" else "fraction"
+        fig_stack = px.bar(
+            comp_df,
+            x=group_col,
+            y=y_val,
+            color=celltype_col,
+            color_discrete_sequence=px.colors.qualitative.Dark24
+        )
 
-    fig_stack = px.bar(
-        comp_df,
-        x=group_col,
-        y=y_val,
-        color=celltype_col,
-        color_discrete_sequence=px.colors.qualitative.Dark24
-    )
+        fig_stack.update_layout(
+            height=450,
+            barmode="stack"
+        )
 
-    fig_stack.update_layout(
-        height=450,
-        barmode="stack"
-    )
+        st.plotly_chart(fig_stack, use_container_width=True)
 
-    st.plotly_chart(fig_stack, use_container_width=True)
-
-    st.divider()
+        st.divider()
 
     # =========================
     # 3️⃣ Sankey Plot
@@ -136,10 +137,11 @@ def render():
     fig_sankey = go.Figure(
         data=[
             go.Sankey(
+                arrangement="snap", 
                 node=dict(
                     pad=15,
                     thickness=20,
-                    line=dict(color="black", width=0.5),
+                    line=dict(color="black", width=1),
                     label=labels
                 ),
                 link=dict(
@@ -156,74 +158,3 @@ def render():
     st.plotly_chart(fig_sankey, use_container_width=True)
 
     st.divider()
-
-    # =========================
-    # Cell Composition Plot
-    # =========================
-    st.divider()
-    st.subheader("📊 Cell Composition (Percentage)")
-
-    # ===== Check data =====
-    if obs.shape[0] == 0:
-        st.warning("No cells available.")
-    else:
-        # ===== Column =====
-        c1, c2 = st.columns(2)
-
-        default_group = "donor" if "donor" in obs.columns else obs.columns[0]
-
-        group_col = c1.selectbox(
-            "Group (x-axis)",
-            obs.columns,
-            index=obs.columns.get_loc(default_group)
-        )
-
-        celltype_col = c2.selectbox(
-            "Cell type",
-            obs.columns
-        )
-
-        # ===== category =====
-        obs[group_col] = obs[group_col].astype("category")
-        obs[celltype_col] = obs[celltype_col].astype("category")
-
-        # ===== get count =====
-        df = (
-            obs
-            .groupby([group_col, celltype_col])
-            .size()
-            .reset_index(name="count")
-        )
-        df = (
-            df
-            .groupby([group_col, celltype_col])
-            ["count"]
-            .sum()
-            .reset_index()
-        )
-
-        # ===== percent =====
-        df["percent"] = df.groupby(group_col)["count"].transform(
-            lambda x: x / x.sum()
-        )
-
-        fig = px.bar(
-            df,
-            x=group_col,
-            y="percent",
-            color=celltype_col,
-        )
-
-        fig.update_layout(
-            barmode="stack",
-            height=520,
-            xaxis_title=group_col,
-            yaxis_title="Fraction",
-            yaxis=dict(tickformat=".0%"),
-            legend_title="Cell type",
-            margin=dict(l=20, r=20, t=40, b=80),
-        )
-
-        fig.update_xaxes(tickangle=-45)
-
-        st.plotly_chart(fig, use_container_width=True)
