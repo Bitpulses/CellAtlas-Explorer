@@ -17,26 +17,22 @@ st.set_page_config(
 )
 
 st.markdown("""
-<style>
-header[data-testid="stHeader"] { display: none !important; }
-#MainMenu {visibility: hidden;}
-footer {visibility: hidden;}
-
-.block-container {
-    padding-top: 0rem !important;
-}
-
-div[data-testid="stAppViewContainer"] {
-    padding-top: 0rem !important;
-}
-</style>
+            <style>
+            header[data-testid="stHeader"] { display: none !important; }
+            #MainMenu {visibility: hidden;}
+            footer {visibility: hidden;}
+            .block-container {padding-top: 0rem !important;}
+            div[data-testid="stAppViewContainer"] {
+                padding-top: 0rem !important;
+            }
+            </style>
 """, unsafe_allow_html=True)
 
 
 PAGE_CONFIG = {
     "Data Overview": render_overview,
     "Data Process": render_data_process,
-    "Cell Browser": render_cell_browser,
+    "Cell Analysis": render_cell_browser,
     "Gene Search": render_gene_explorer, 
     "Differential Expression": render_diffexpr_analysis,
     "Functional Enrichment": render_enrich_analysis,
