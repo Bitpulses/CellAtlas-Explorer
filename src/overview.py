@@ -1,19 +1,249 @@
 """Home page module"""
-import streamlit as st
+from calendar import c
 
+import streamlit as st
+import pandas as pd
+from utils.load_data import get_adata
+import datashader as ds
+import datashader.transfer_functions as tf
+import pandas as pd
+import plotly.express as px
+
+import scanpy as sc
+
+adata = get_adata()
+
+# mt
+adata.var["mt"] = adata.var_names.str.startswith("mt-") | adata.var_names.str.startswith("Mt-")
+
+# ribo
+adata.var["ribo"] = adata.var_names.str.startswith(("Rps", "Rpl"))
+
+# Hb
+adata.var["hb"] = adata.var_names.str.contains("^Hb[^(p)]", regex=True)
+
+#  QC
+sc.pp.calculate_qc_metrics(
+    adata,
+    qc_vars=["mt", "ribo", "hb"],
+    inplace=True
+)
 
 def render():
-    st.title("🔬 Data Overview",)
+    st.markdown("## 📊 Overview")
+
+    #st.divider()
+    c1,vdivider1,c2, c3 = st.columns([2,0.05,6, 4])
+    with c1:
+        st.markdown("<div style='height:55px;'></div>", unsafe_allow_html=True)
+        st.metric("Cells", f"{adata.n_obs:,}")
+        st.metric("Genes", f"{adata.n_vars:,}")
+        st.metric("Donors / Samples", adata.obs["donor"].nunique())        # auto sel celltype column
+        celltype_col = None
+        for col in ["cluster","clusters","celltype", "cell_type", "annotation"]:
+            if col in adata.obs.columns:
+                celltype_col = col
+                break
+
+        if celltype_col:
+            n_celltypes = adata.obs[celltype_col].nunique()
+            st.metric("Celltypes", n_celltypes)
+        else:
+            st.metric("Celltypes", "N/A")
+
+    with vdivider1:
+        st.markdown(
+            """
+            <div style="
+                height: 350px;
+                border-left: 2px solid #3c7cc5;
+                margin-top: 60px;
+                margin-bottom: 20px;
+            "></div>
+            """,
+            unsafe_allow_html=True
+        )
+            
+    with c2:
+        group_col = "clusters"
+        if "X_umap" in adata.obsm:
+            df = pd.DataFrame(
+                adata.obsm["X_umap"],
+                columns=["UMAP1", "UMAP2"]
+                )
+            df[group_col] = adata.obs[group_col].values
+
+            df_plot = df.sample(min(10000, len(df)))
+
+            fig = px.scatter(
+                df_plot,
+                x="UMAP1",
+                y="UMAP2",
+                color=group_col,
+                render_mode="webgl"
+            )
+            fig.update_traces(
+                marker=dict(
+                    size=4,# point size
+                )
+            )
+            
+            fig.update_layout(
+                height=500,
+                width=600,
+                legend=dict(
+                    x=1.02,      # right
+                    y=1,
+                    xanchor="left",
+                    yanchor="top",
+                    itemsizing="constant"
+                ),
+                margin=dict(r=150),  # space of  legend
+                xaxis=dict(
+                    showgrid=False,
+                    zeroline=False,
+                    showticklabels=False,
+                    title=None,
+                ),
+                yaxis=dict(
+                    showgrid=False,
+                    zeroline=False,
+                    showticklabels=False,
+                    title=None,
+                )
+            )
+            st.plotly_chart(
+                fig,
+                use_container_width=False,
+                    config={
+                         "displaylogo": False,
+                        "modeBarButtonsToRemove": ["lasso2d", "select2d"],
+                        "toImageButtonOptions": {
+                            "format": "svg",
+                            "filename": "umap_plot",
+                            "height": 500,
+                            "width": 600,
+                            "scale": 2
+                        }
+                    }
+            )
+        else:
+            st.warning("No UMAP found")
+
+    with c3:
+        cell_counts = adata.obs["clusters"].value_counts().reset_index()
+        cell_counts.columns = ["cell_type", "count"]
+
+        fig = px.pie(
+            cell_counts,
+            names="cell_type",
+            values="count",
+            hole=0.2,   # 👈donut
+            )
+
+        fig.update_traces(
+            textinfo="percent+label"   # percent + label
+        )
+
+        fig.update_layout(
+            height=450,
+            width=500,
+            showlegend=False   
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=False,
+            config={
+                "displaylogo": False,
+                "toImageButtonOptions": {
+                    "format": "svg",
+                    "filename": "umap_plot",
+                    "height": 400,
+                    "width": 420,
+                    "scale": 2
+                    }
+            }
+        )
+
     st.divider()
-    col1, col2,col3 = st.columns([1, 2,3])
+    st.markdown("## 📋 Cell Metadata")
+    st.dataframe(adata.obs)
+
+
+    st.markdown("### Metadata Statistics")
+    df = adata.obs.copy()
+    col1, col2 = st.columns(2)
 
     with col1:
-        st.metric("Cells", "9.2M")
+        col_a = st.selectbox("Selected First Column）", df.columns)
+
     with col2:
-        st.metric("Cell Types", "60")
-    with col3:
-        st.metric("Datasets", "62")
-    
+        col_b = st.selectbox("Selected Second Column（Crosstable，Options）", ["None"] + list(df.columns))
+
     st.divider()
-    st.info("## Overview")
-    st.info("Interactive atlas of single-cell data")
+
+    # =========================
+    #  single colunm
+    # =========================
+    if col_a and col_b == "None":
+        st.markdown(f"#### 📌 {col_a} Distribution")
+
+        counts = df[col_a].value_counts().reset_index()
+        counts.columns = [col_a, "count"]
+        counts["percentage"] = (counts["count"] / counts["count"].sum() * 100).round(2)
+
+        st.dataframe(counts, use_container_width=True)
+
+        # bar chart
+        fig = px.bar(
+            counts,
+            x=col_a,
+             color=col_a,
+             color_discrete_sequence=px.colors.qualitative.Light24,
+            y="count",
+            text="count"
+        )
+        fig.update_traces(
+            marker=dict(
+                line=dict(
+                    color="black", 
+                    width=1
+                )
+            ),
+            textposition="outside"
+        )
+
+        fig.update_layout(
+            height=400,
+            xaxis_tickangle=-45,
+
+            margin=dict(l=20, r=20, t=30, b=20),
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    # =========================
+    # crosstable
+    # =========================
+    elif col_a and col_b != "None":
+        st.markdown(f"#### 🔗 {col_a} × {col_b} crosstable")
+
+        cross = pd.crosstab(df[col_a], df[col_b])
+
+        st.dataframe(cross, use_container_width=True)
+
+        fig = px.imshow(
+        cross,
+        text_auto=True,          # hight
+        aspect="auto",           # auto
+        )
+
+        fig.update_layout(
+            height=500,
+            xaxis_tickangle=-45,
+
+            margin=dict(l=20, r=20, t=30, b=20)
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
