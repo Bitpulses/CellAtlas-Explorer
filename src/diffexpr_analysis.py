@@ -3,5 +3,6 @@ import streamlit as st
 
 
 def render():
-    st.title("📊 uHAF")
+    st.title("🧬 Gene Difference Expression")
+    st.title("📈 Differential Expresson")
     st.info("Universal Human Annotation Framework")
