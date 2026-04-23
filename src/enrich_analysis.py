@@ -5,7 +5,7 @@ import numpy as np
 
 
 def render():
-    st.title("🗺️ Spatial")
+    st.title("🧪  Function Enrichment")
 
     df = pd.DataFrame({
         "x": np.random.rand(300),
