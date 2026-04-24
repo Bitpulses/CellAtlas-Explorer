@@ -4,7 +4,10 @@ from calendar import c
 import streamlit as st
 import pandas as pd
 from utils.load_data import get_adata
-from data.data_config import dataconfig
+from config.data_config import dataconfig
+
+from plotting.violinplot import plot_qc_violin
+
 import pandas as pd
 import plotly.express as px
 
@@ -142,51 +145,40 @@ def render():
     st.divider()
 
     obs = adata.obs
-
     sample_col  = dataconfig.get("samples_column_name", None)
-
     if sample_col not in obs.columns:
         st.warning("No donor column found in adata.obs")
         return
-
     obs[sample_col] = obs[sample_col].astype("category")
+    if sample_col not in obs.columns:
+        st.warning(f"Column '{sample_col}' not found.")
+        return
+    # auto determine number of columns based on unique categories in sample_col
+    n_cats = obs[sample_col].nunique()
+    if n_cats <= 5:       n_cols = 4
+    elif n_cats <= 15:    n_cols = 2
+    else:                 n_cols = 1
+    # Displayed metrics: default + dynamic
+    metrics = [
+        ("n_genes_by_counts", "Genes per Cell", True),
+        ("total_counts",      "Total Counts",     True),
+    ]
+    # Dynamic metrics: mt, hb related columns
+    for pattern, title in [("mt", "Mitochondrial %"), ("hb", "Hemoglobin %")]:
+        col = next((c for c in obs.columns if pattern in c.lower()), None)
+        if col:
+            metrics.append((col, title, False))
 
-
-    def render_qc_violins(adata, sample_col):
-        obs = adata.obs
+    for i in range(0, len(metrics), n_cols):
+        batch = metrics[i : i + n_cols]
+        cols = st.columns(len(batch)) # create columns based on batch size
         
-        gene_col = "n_genes_by_counts"
-        count_col = "total_counts"
-        mt_col = next((c for c in obs.columns if "mt" in c.lower()), None)
-        hb_col = next((c for c in obs.columns if "hb" in c.lower()), None)
-
-        metrics = []
-        if gene_col in obs: metrics.append((gene_col, "Genes per Cell", True))
-        if count_col in obs: metrics.append((count_col, "Total Counts", True))
-        if mt_col: metrics.append((mt_col, "Mitochondrial %", False))
-        if hb_col: metrics.append((hb_col, "Hemoglobin %", False))
-
-        if not metrics:
-            return
-
-        cols = st.columns(len(metrics))
-        
-        for idx, (col, title, is_log) in enumerate(metrics):
-            with cols[idx]:
-                fig = px.violin(obs, x=sample_col, y=col, color=sample_col, box=True, points=False)
-                fig.update_layout(
-                    height=280, 
-                    title=title, 
-                    showlegend=False,
-                    margin=dict(t=30, b=20, l=10, r=10)
-                )
-                fig.update_xaxes(tickangle=-45)
-                if is_log:
-                    fig.update_yaxes(type="log")
-                
-                st.plotly_chart(fig, use_container_width=True, key=f"qc_{col}")
-
-    render_qc_violins(adata, sample_col)
+        for j, (col_name, title, is_log) in enumerate(batch):
+            if col_name not in obs: continue
+            
+            with cols[j]:
+                fig = plot_qc_violin(obs, sample_col, col_name, title, is_log)
+                st.plotly_chart(fig, use_container_width=True, key=f"qc_{col_name}_{i}")
 
     st.divider()
 
