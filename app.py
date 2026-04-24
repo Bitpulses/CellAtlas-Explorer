@@ -1,13 +1,12 @@
 import streamlit as st
-
-from src.overview import render as render_overview
-from src.data_process import render as render_data_process
-from src.cell_browser import render as render_cell_browser
-from src.gene_explorer import render as render_gene_explorer
-from src.diffexpr_analysis import render as render_diffexpr_analysis
-from src.enrich_analysis import render as render_enrich_analysis
-from src.download import render as render_download
-from src.about import render as render_about
+from pages.overview import render as render_overview
+from pages.data_process import render as render_data_process
+from pages.cell_browser import render as render_cell_browser
+from pages.gene_explorer import render as render_gene_explorer
+from pages.diffexpr_analysis import render as render_diffexpr_analysis
+from pages.enrich_analysis import render as render_enrich_analysis
+from pages.download import render as render_download
+from pages.about import render as render_about
 
 
 st.set_page_config(

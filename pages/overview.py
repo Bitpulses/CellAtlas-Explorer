@@ -14,10 +14,8 @@ adata = get_adata()
 
 # mt
 adata.var["mt"] = adata.var_names.str.startswith("mt-") | adata.var_names.str.startswith("Mt-")
-
 # ribo
 adata.var["ribo"] = adata.var_names.str.startswith(("Rps", "Rpl"))
-
 # Hb
 adata.var["hb"] = adata.var_names.str.contains("^Hb[^(p)]", regex=True)
 
@@ -87,31 +85,6 @@ def render():
                     size=4,# point size
                 )
             )
-            
-            fig.update_layout(
-                height=500,
-                width=600,
-                legend=dict(
-                    x=1.02,      # right
-                    y=1,
-                    xanchor="left",
-                    yanchor="top",
-                    itemsizing="constant"
-                ),
-                margin=dict(r=150),  # space of  legend
-                xaxis=dict(
-                    showgrid=False,
-                    zeroline=False,
-                    showticklabels=False,
-                    title=None,
-                ),
-                yaxis=dict(
-                    showgrid=False,
-                    zeroline=False,
-                    showticklabels=False,
-                    title=None,
-                )
-            )
             st.plotly_chart(
                 fig,
                 use_container_width=False,
@@ -167,6 +140,56 @@ def render():
         )
 
     st.divider()
+
+    obs = adata.obs
+
+    sample_col  = dataconfig.get("samples_column_name", None)
+
+    if sample_col not in obs.columns:
+        st.warning("No donor column found in adata.obs")
+        return
+
+    obs[sample_col] = obs[sample_col].astype("category")
+
+
+    def render_qc_violins(adata, sample_col):
+        obs = adata.obs
+        
+        gene_col = "n_genes_by_counts"
+        count_col = "total_counts"
+        mt_col = next((c for c in obs.columns if "mt" in c.lower()), None)
+        hb_col = next((c for c in obs.columns if "hb" in c.lower()), None)
+
+        metrics = []
+        if gene_col in obs: metrics.append((gene_col, "Genes per Cell", True))
+        if count_col in obs: metrics.append((count_col, "Total Counts", True))
+        if mt_col: metrics.append((mt_col, "Mitochondrial %", False))
+        if hb_col: metrics.append((hb_col, "Hemoglobin %", False))
+
+        if not metrics:
+            return
+
+        cols = st.columns(len(metrics))
+        
+        for idx, (col, title, is_log) in enumerate(metrics):
+            with cols[idx]:
+                fig = px.violin(obs, x=sample_col, y=col, color=sample_col, box=True, points=False)
+                fig.update_layout(
+                    height=280, 
+                    title=title, 
+                    showlegend=False,
+                    margin=dict(t=30, b=20, l=10, r=10)
+                )
+                fig.update_xaxes(tickangle=-45)
+                if is_log:
+                    fig.update_yaxes(type="log")
+                
+                st.plotly_chart(fig, use_container_width=True, key=f"qc_{col}")
+
+    render_qc_violins(adata, sample_col)
+
+    st.divider()
+
     st.markdown("## 📋 Cell Metadata")
     st.dataframe(adata.obs)
 
