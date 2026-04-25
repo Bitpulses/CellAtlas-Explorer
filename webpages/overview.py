@@ -1,0 +1,218 @@
+import streamlit as st
+import pandas as pd
+from utils.load_data import get_adata
+from config.data_config import dataconfig
+from plotting.violinplot import plot_qc_violin
+import pandas as pd
+import plotly.express as px
+import scanpy as sc
+from utils.render_plotly import render_plotly
+
+
+adata = get_adata()
+
+def render():
+    st.markdown("### 📊 Overview")
+
+    st.divider()
+
+    def custom_metric(label, value, label_size=30, value_size=60):
+        st.markdown(f"""
+            <div style="text-align: center;">
+                <div style="font-size: {label_size}px; color: #171c848b; font-weight: bold">{label}</div>
+                <div style="font-size: {value_size}px; font-weight: 600;">{value:,}</div>
+            </div>
+        """, unsafe_allow_html=True)        
+    
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+        custom_metric("Cells", adata.n_obs)
+    with col2:
+        custom_metric("Genes", adata.n_vars)
+
+    with col3:
+        samples_col = dataconfig.get("samples_column_name", None)
+        if samples_col:
+            n_samples = adata.obs[samples_col].nunique()
+            custom_metric("Donors / Samples", n_samples)
+
+    with col4:
+        celltype_col  = dataconfig.get("celltype_column_name", None)
+        if celltype_col:
+            n_celltypes = adata.obs[celltype_col].nunique()
+            custom_metric("Celltypes", n_celltypes)
+        else:
+            custom_metric("Celltypes", "N/A")
+
+    st.divider()
+
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        group_col = celltype_col
+        if "X_umap" in adata.obsm:
+            df = pd.DataFrame(
+                adata.obsm["X_umap"],
+                columns=["UMAP1", "UMAP2"]
+            )
+            df[group_col] = adata.obs[group_col].values
+            df_plot = df.sample(min(10000, len(df)))
+
+            fig = px.scatter(
+                df_plot,
+                x="UMAP1",
+                y="UMAP2",
+                color=group_col,
+                render_mode="webgl",
+            )
+
+            fig.update_traces(
+                marker=dict(size=6, opacity=1)
+            )
+
+            fig.update_layout(
+                plot_bgcolor="rgba(0,0,0,0)",
+                margin=dict(l=0, r=0, t=0, b=0),
+                
+                # 移除坐标轴所有元素
+                xaxis=dict(visible=False),      # 隐藏X轴
+                yaxis=dict(visible=False),      # 隐藏Y轴
+                
+                # 移除图例标题，紧凑显示
+                legend=dict(
+                    title_text="",
+                    font=dict(size=20),
+                    bgcolor="rgba(255,255,255,0.7)",
+                    borderwidth=0,
+                    itemsizing="constant",
+                ),
+                showlegend=True,
+                width=600,
+                height=600
+            )
+            render_plotly(fig=fig, filename="umap_plot", use_container_width=True)
+
+        else:
+            st.warning("No UMAP found")
+
+    with c2:
+        cell_counts = adata.obs[celltype_col].value_counts().reset_index()
+        cell_counts.columns = ["cell_type", "count"]
+
+        fig = px.pie(
+            cell_counts,
+            names="cell_type",
+            values="count",
+            hole=0.2,   # 👈donut
+            )
+
+        fig.update_traces(
+            hoverinfo='label+percent',
+            textinfo='label+percent', textfont_size=20,
+            marker=dict(
+                     # colors=colors, 
+                     line=dict(color='#000000', width=1)))
+        fig.update_layout(
+            height=600,
+            width=600,
+            showlegend=True,
+        margin=dict(l=10, r=10, t=10, b=10),
+        legend=dict(
+                    title_text="",
+                    font=dict(size=20),
+                    bgcolor="rgba(255,255,255,0.7)",
+                    borderwidth=1,
+                    itemsizing="constant",
+                ),
+        )
+
+        render_plotly(fig=fig, filename="celltype_pie_chart", use_container_width=True)
+
+    st.divider()
+
+
+
+    # QC Violin Plots
+    st.markdown("### 🎻Overview Violin")
+    obs = adata.obs
+    sample_col  = dataconfig.get("samples_column_name", None)
+    if sample_col not in obs.columns:
+        st.warning("No donor column found in adata.obs")
+        return
+    obs[sample_col] = obs[sample_col].astype("category")
+    if sample_col not in obs.columns:
+        st.warning(f"Column '{sample_col}' not found.")
+        return
+    # auto determine number of columns based on unique categories in sample_col
+    n_cats = obs[sample_col].nunique()
+    if n_cats <= 5:       n_cols = 4
+    elif n_cats <= 15:    n_cols = 2
+    else:                 n_cols = 1
+    # Displayed metrics: default + dynamic
+    metrics = [
+        ("n_genes_by_counts", "Genes per Cell", True),
+        ("total_counts",      "Total Counts",     True),
+        ("pct_counts_mt",     "Mitochondrial %", False),
+        ("pct_counts_hb",   "Hemoglobin %",      False),
+    ]
+
+    for i in range(0, len(metrics), n_cols):
+        batch = metrics[i : i + n_cols]
+        cols = st.columns(len(batch)) # create columns based on batch size
+        for j, (col_name, title, is_log) in enumerate(batch):
+            if col_name not in obs: continue
+            with cols[j]:
+                fig = plot_qc_violin(obs, sample_col, col_name, title, is_log)
+                st.plotly_chart(fig, use_container_width=True, key=f"qc_{col_name}_{i}")
+
+    st.divider()
+
+    st.markdown("### 📋 Cell Metadata")
+    st.dataframe(adata.obs)
+
+    st.markdown("#### > Metadata Statistics")
+    df = adata.obs.copy()
+    col1, col2 = st.columns(2)
+
+    with col1:
+        col_a = st.selectbox("Selected First Column）", df.columns)
+
+    with col2:
+        col_b = st.selectbox("Selected Second Column（Crosstable，Options）", ["None"] + list(df.columns))
+
+    # =========================
+    #  single colunm
+    # =========================
+    if col_a and col_b == "None":
+        st.markdown(f"#### 📌 {col_a} Distribution")
+
+        counts = df[col_a].value_counts().reset_index()
+        counts.columns = [col_a, "count"]
+        counts["percentage"] = (counts["count"] / counts["count"].sum() * 100).round(2)
+
+        st.dataframe(counts, use_container_width=True)
+
+        # bar chart
+        fig = px.bar(counts,x=col_a, y="count", text="count", color=col_a, color_discrete_sequence=px.colors.qualitative.Light24,)
+        fig.update_traces(marker=dict(line=dict(color="black", width=1)), textposition="outside")
+
+        fig.update_layout(height=600,xaxis_tickangle=-45, xaxis_title_font=dict(size=16),yaxis_title_font=dict(size=16),
+                          legend_title_font=dict(size=16),font=dict(family="Arial", size=16))
+
+        render_plotly(fig, filename=f"{col_a}_distribution", use_container_width=True)
+
+    # =========================
+    # crosstable
+    # =========================
+    elif col_a and col_b != "None":
+        st.markdown(f"#### 🔗 {col_a} × {col_b} crosstable")
+
+        cross = pd.crosstab(df[col_a], df[col_b])
+
+        st.dataframe(cross, use_container_width=True)
+
+        fig = px.imshow(cross,text_auto=True,aspect="auto",)
+
+        fig.update_layout(height=600,xaxis_tickangle=-45,)
+
+        render_plotly(fig, filename=f"{col_a}_vs_{col_b}", use_container_width=True)

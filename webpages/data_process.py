@@ -7,8 +7,8 @@ import plotly.express as px
 import scanpy as sc
 import scanpy.external as sce
 
-from data.data_config import dataconfig
-
+from config.data_config import dataconfig
+from utils.render_plotly import render_plotly
 
 # =========================
 # Init
@@ -57,94 +57,9 @@ def render():
 
     init()
 
-    #st.markdown("## 🧮 Data Process")
-    st.markdown("### 🎻QC Violin Plot")
-    
     adata = st.session_state.adata_proc 
-    obs = adata.obs
-
-    gene_col = "n_genes_by_counts"
-    count_col = "total_counts"
-
-    mt_col = None
-    hb_col = None
-
-    for col in obs.columns:
-        if "mt" in col.lower():
-            mt_col = col
-        if "hb" in col.lower():
-            hb_col = col
-
-    # ===== Check donor =====
-    if "donor" not in obs.columns:
-        st.warning("No donor column found in adata.obs")
-        return
-
-    #  category（
-    #sample_col = dataconfig['samples_column_name']
-    sample_col  = dataconfig.get("samples_column_name", None)
-    obs[sample_col] = obs[sample_col].astype("category")
-
-    # ========= 4 colunm =========
-    c1, c2, c3, c4 = st.columns(4)
-
-    def plot_violin(col_name, title, log=False):
-        fig = px.violin(
-            obs,
-            x=sample_col,   
-            y=col_name,
-            color=sample_col,  
-            box=True,
-            points=False
-        )
-
-        fig.update_layout(
-            height=320,
-            margin=dict(l=10, r=10, t=30, b=60),
-            title=title,
-            showlegend=False
-        )
-
-        fig.update_xaxes(tickangle=-45)
-
-        if log:
-            fig.update_yaxes(type="log")
-
-        return fig
-
-    # ========= plotting =========
-    #  Auto-adjust layout when there are many donors # TODO
-    with c1:
-        if gene_col in obs:
-            st.plotly_chart(
-                plot_violin(gene_col, "n_genes", log=True),
-                use_container_width=True
-            )
-
-    with c2:
-        if count_col in obs:
-            st.plotly_chart(
-                plot_violin(count_col, "total_counts", log=True),
-                use_container_width=True
-            )
-
-    with c3:
-        if mt_col:
-            st.plotly_chart(
-                plot_violin(mt_col, "pct_mt"),
-                use_container_width=True
-            )
-
-    with c4:
-        if hb_col:
-            st.plotly_chart(
-                plot_violin(hb_col, "pct_hb"),
-                use_container_width=True
-            )
 
     st.divider()
-
-    st.markdown("## ⚙️ Data Processing Pipeline")
 
     st.markdown("### Current Status")
     c1, c2, c3 = st.columns(3)
@@ -318,7 +233,7 @@ def render():
     # Visualization
     # =========================
     st.divider()
-    st.subheader("📈 UMAP Visualization")
+    st.markdown("###  UMAP Visualization")
 
     group_col = "clusters"
     if "X_umap" in adata.obsm:
@@ -330,57 +245,17 @@ def render():
 
         df_plot = df.sample(min(10000, len(df)))
 
-        fig = px.scatter(
-            df_plot,
-            x="UMAP1",
-            y="UMAP2",
-            color=group_col,
-            render_mode="webgl"
-        )
+        fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=group_col,render_mode="webgl")
         fig.update_traces(
-            marker=dict(
-                size=4,# point size
-            )
+            marker=dict(size=6)
         )
         
         fig.update_layout(
             height=500,
             width=600,
-            legend=dict(
-                x=1.02,      # right
-                y=1,
-                xanchor="left",
-                yanchor="top",
-                itemsizing="constant"
-            ),
-            margin=dict(r=150),  # space of  legend
-            xaxis=dict(
-                showgrid=False,
-                zeroline=False,
-                showticklabels=False,
-                title=None,
-            ),
-            yaxis=dict(
-                showgrid=False,
-                zeroline=False,
-                showticklabels=False,
-                title=None,
-            )
+            legend=dict(x=1.02, y=1,xanchor="left",yanchor="top",itemsizing="constant")
         )
-        st.plotly_chart(
-            fig,
-            use_container_width=False,
-                config={
-                        "displaylogo": False,
-                    "modeBarButtonsToRemove": ["lasso2d", "select2d"],
-                    "toImageButtonOptions": {
-                        "format": "svg",
-                        "filename": "umap_plot",
-                        "height": 500,
-                        "width": 600,
-                        "scale": 2
-                    }
-                }
-        )
+
+        render_plotly(fig, filename="reanalysis_umap_plot", use_container_width=False, show_toolbar="hover")
     else:
         st.warning("No UMAP found")
