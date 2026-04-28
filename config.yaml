@@ -1,0 +1,6 @@
+data:
+    adata_data_path: data\pancreas_day15.h5ad
+metadata_columns:
+    celltype_column_name : clusters
+    samples_column_name : donor
+    group_column_name: group
