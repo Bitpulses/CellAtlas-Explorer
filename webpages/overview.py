@@ -1,3 +1,4 @@
+from altair import sample
 import streamlit as st
 import pandas as pd
 from utils.load_data import get_adata
@@ -7,7 +8,9 @@ import pandas as pd
 import plotly.express as px
 import scanpy as sc
 from utils.render_plotly import render_plotly
+from config.loader import get_config
 
+dataconfig = get_config()
 
 adata = get_adata()
 
@@ -32,13 +35,16 @@ def render():
         custom_metric("Genes", adata.n_vars)
 
     with col3:
-        samples_col = dataconfig.get("samples_column_name", None)
+        #samples_col = dataconfig.get("samples_column_name", None)
+        samples_col = dataconfig.get("metadata_columns", {}).get("samples_column_name","sample_name")
         if samples_col:
             n_samples = adata.obs[samples_col].nunique()
             custom_metric("Donors / Samples", n_samples)
 
     with col4:
-        celltype_col  = dataconfig.get("celltype_column_name", None)
+        #celltype_col = dataconfig.get("celltype_column_name", None)
+        celltype_col = dataconfig.get("metadata_columns", {}).get("celltype_column_name","celltype")
+
         if celltype_col:
             n_celltypes = adata.obs[celltype_col].nunique()
             custom_metric("Celltypes", n_celltypes)
@@ -131,20 +137,20 @@ def render():
     st.divider()
 
 
-
     # QC Violin Plots
     st.markdown("### 🎻Overview Violin")
     obs = adata.obs
-    sample_col  = dataconfig.get("samples_column_name", None)
-    if sample_col not in obs.columns:
+    samples_col = dataconfig.get("metadata_columns", {}).get("samples_column_name",None)
+
+    if samples_col not in obs.columns:
         st.warning("No donor column found in adata.obs")
         return
-    obs[sample_col] = obs[sample_col].astype("category")
-    if sample_col not in obs.columns:
-        st.warning(f"Column '{sample_col}' not found.")
+    obs[samples_col] = obs[samples_col].astype("category")
+    if samples_col not in obs.columns:
+        st.warning(f"Column '{samples_col}' not found.")
         return
-    # auto determine number of columns based on unique categories in sample_col
-    n_cats = obs[sample_col].nunique()
+    # auto determine number of columns based on unique categories in samples_col
+    n_cats = obs[samples_col].nunique()
     if n_cats <= 5:       n_cols = 4
     elif n_cats <= 15:    n_cols = 2
     else:                 n_cols = 1
@@ -162,7 +168,7 @@ def render():
         for j, (col_name, title, is_log) in enumerate(batch):
             if col_name not in obs: continue
             with cols[j]:
-                fig = plot_qc_violin(obs, sample_col, col_name, title, is_log)
+                fig = plot_qc_violin(obs, samples_col, col_name, title, is_log)
                 st.plotly_chart(fig, use_container_width=True, key=f"qc_{col_name}_{i}")
 
     st.divider()

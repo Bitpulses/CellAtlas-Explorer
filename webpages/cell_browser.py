@@ -1,14 +1,13 @@
 """Cell Analysis page module"""
 
 import streamlit as st
-import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from torch import mode
 from utils.load_data import get_adata
-from config.data_config import dataconfig
 from utils.render_plotly import render_plotly
+from config.loader import get_config
 
+dataconfig = get_config()
 
 def render():
 
@@ -24,21 +23,19 @@ def render():
     # Auto detect columns
     # =========================
     celltype_col = dataconfig.get("celltype_column_name", None)
+    celltype_col = dataconfig.get("metadata_columns", {}).get("celltype_column_name","celltype")
+
     if celltype_col is None:
         st.error("No celltype/cluster column found in adata.obs")
         return
 
     group_col = dataconfig.get("group_column_name", None)
+    group_col = dataconfig.get("metadata_columns", {}).get("group_column_name","group")
     if group_col is None:
         st.error("No group column found in adata.obs")
         return
 
-
-   
-
     st.divider()
-
-   
 
     st.subheader("📊 Cell Distribution")
 

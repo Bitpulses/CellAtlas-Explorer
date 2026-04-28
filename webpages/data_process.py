@@ -7,7 +7,6 @@ import plotly.express as px
 import scanpy as sc
 import scanpy.external as sce
 
-from config.data_config import dataconfig
 from utils.render_plotly import render_plotly
 
 # =========================
