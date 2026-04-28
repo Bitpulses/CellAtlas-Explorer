@@ -3,7 +3,7 @@ import scanpy as sc
 import numpy as np
 from config.loader import get_config
 
-@st.cache_resource(show_spinner=True)
+@st.cache_resource(show_spinner=False)
 def get_adata():
 
     dataconfig = get_config()
