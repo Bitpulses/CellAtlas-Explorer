@@ -176,49 +176,56 @@ def render():
     st.markdown("### 📋 Cell Metadata")
     st.dataframe(adata.obs)
 
+    # Metadata Statistics
     st.markdown("#### > Metadata Statistics")
-    df = adata.obs.copy()
-    col1, col2 = st.columns(2)
 
-    with col1:
-        col_a = st.selectbox("Selected First Column）", df.columns)
+    # Create main layout columns
+    stat_col, plot_col = st.columns([1.5, 2])
 
-    with col2:
-        col_b = st.selectbox("Selected Second Column（Crosstable，Options）", ["None"] + list(df.columns))
+    with stat_col:
+        # Place Selection Boxes inside the Left Column
+        selected_a = st.selectbox("Select First Column:", adata.obs.columns, key="col_a")
+        selected_b = st.selectbox("Select Second Column (Crosstab):", ["None"] + list(adata.obs.columns), key="col_b")
+        
+        if selected_b == "None":
+            # Calculate single column stats
+            st.markdown(f"**📊 {selected_a} Summary**")
+            counts = adata.obs[selected_a].value_counts().reset_index()
+            counts.columns = [selected_a, "count"]
+            counts["percentage"] = (counts["count"] / counts["count"].sum() * 100).round(2)
+            
+            st.dataframe(counts, use_container_width=True)
+        else:
+            # Calculate crosstab stats
+            st.markdown(f"**🔗 {selected_a} vs {selected_b}**")
+            cross = pd.crosstab(adata.obs[selected_a], adata.obs[selected_b])
+            st.dataframe(cross, use_container_width=True)
 
-    # =========================
-    #  single colunm
-    # =========================
-    if col_a and col_b == "None":
-        st.markdown(f"#### 📌 {col_a} Distribution")
-
-        counts = df[col_a].value_counts().reset_index()
-        counts.columns = [col_a, "count"]
-        counts["percentage"] = (counts["count"] / counts["count"].sum() * 100).round(2)
-
-        st.dataframe(counts, use_container_width=True)
-
-        # bar chart
-        fig = px.bar(counts,x=col_a, y="count", text="count", color=col_a, color_discrete_sequence=px.colors.qualitative.Light24,)
-        fig.update_traces(marker=dict(line=dict(color="black", width=1)), textposition="outside")
-
-        fig.update_layout(height=600,xaxis_tickangle=-45, xaxis_title_font=dict(size=16),yaxis_title_font=dict(size=16),
-                          legend_title_font=dict(size=16),font=dict(family="Arial", size=16))
-
-        render_plotly(fig, filename=f"{col_a}_distribution", use_container_width=True)
-
-    # =========================
-    # crosstable
-    # =========================
-    elif col_a and col_b != "None":
-        st.markdown(f"#### 🔗 {col_a} × {col_b} crosstable")
-
-        cross = pd.crosstab(df[col_a], df[col_b])
-
-        st.dataframe(cross, use_container_width=True)
-
-        fig = px.imshow(cross,text_auto=True,aspect="auto",)
-
-        fig.update_layout(height=600,xaxis_tickangle=-45,)
-
-        render_plotly(fig, filename=f"{col_a}_vs_{col_b}", use_container_width=True)
+    with plot_col:
+        st.write()
+        if selected_b == "None":
+            # Render Bar Chart
+            fig = px.bar(
+                counts, x=selected_a, y="count", text="count", color=selected_a,
+                color_discrete_sequence=px.colors.qualitative.Light24
+            )
+            fig.update_traces(marker=dict(line=dict(color="black", width=1)), textposition="outside")
+            fig.update_layout(
+                height=550, # Slightly taller than the table side
+                xaxis_tickangle=-45,
+                margin=dict(t=30, b=20, l=10, r=10),
+                showlegend=False
+            )
+            render_plotly(fig, filename=f"{selected_a}_dist", use_container_width=True)
+        else:
+            # Render Heatmap
+            fig = px.imshow(
+                cross, text_auto=True, aspect="auto",
+                color_continuous_scale="Viridis"
+            )
+            fig.update_layout(
+                height=550,
+                xaxis_tickangle=-45,
+                margin=dict(t=30, b=20, l=10, r=10)
+            )
+            render_plotly(fig, filename=f"{selected_a}_vs_{selected_b}", use_container_width=True)
