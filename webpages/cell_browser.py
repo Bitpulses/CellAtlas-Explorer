@@ -7,6 +7,9 @@ from utils.load_data import get_adata
 from utils.render_plotly import render_plotly
 from config.loader import get_config
 
+import pandas as pd
+
+
 dataconfig = get_config()
 
 def render():
@@ -37,6 +40,101 @@ def render():
 
     st.divider()
 
+    # custom or group umap
+
+    st.markdown("### Cell UMAP")
+
+    if "X_umap" in adata.obsm:
+        # 1. Prepare base data
+        df = pd.DataFrame(
+            adata.obsm["X_umap"],
+            columns=["UMAP1", "UMAP2"]
+        )
+        
+        # Identify categorical columns for grouping and coloring
+        categorical_cols = [col for col in adata.obs.columns if adata.obs[col].dtype.name in ['category', 'object']]
+        # Pre-calculate unique values for consistent color mapping
+        all_groups_dict = {col: sorted(adata.obs[col].unique().tolist()) for col in categorical_cols}
+
+        # --- UI Selection Area ---
+        c1, c2, c3 = st.columns([1, 1, 3])
+        
+        with c1:
+            group_col = st.selectbox("Split By:", categorical_cols, index=0)
+        
+        with c2:
+            color_col = st.selectbox("Color By:", categorical_cols, index=min(1, len(categorical_cols)-1))
+            
+        with c3:
+            # Filter groups based on the selected Split By column
+            available_options = all_groups_dict[group_col]
+            selected_groups = st.multiselect(
+                f"Select {group_col} subset:", 
+                options=available_options,
+                default=available_options[:6]
+            )
+
+        if selected_groups:
+            # Sync metadata to DataFrame
+            df[group_col] = adata.obs[group_col].values
+            df[color_col] = adata.obs[color_col].values if color_col != group_col else df[group_col]
+            
+            # Filter DataFrame to include only selected groups
+            df_plot = df[df[group_col].isin(selected_groups)].copy()
+            
+            # 3. Core Plotting Logic
+            fig = px.scatter(
+                df_plot,
+                x="UMAP1",
+                y="UMAP2",
+                color=color_col,
+                facet_col=group_col,
+                facet_col_wrap=3,
+                render_mode="webgl",
+                category_orders={
+                    # Maintain global color palette consistency
+                    color_col: all_groups_dict[color_col],
+                    # BUG FIX: Only include selected groups to prevent empty facet titles
+                    group_col: [g for g in available_options if g in selected_groups]
+                }
+            )
+
+            # 4. Visual Enhancements
+            fig.update_traces(marker=dict(size=4, opacity=0.8))
+            
+            # Hide axes for a cleaner UMAP look
+            fig.update_xaxes(visible=False, showticklabels=False)
+            fig.update_yaxes(visible=False, showticklabels=False)
+
+            # Clean up facet titles: remove 'ColumnName=' prefix
+            fig.for_each_annotation(lambda a: a.update(
+                text=f"<b>{a.text.split('=')[-1]}</b>", 
+                font=dict(size=14)
+            ))
+
+            # Dynamic height calculation based on row count
+            num_rows = (len(selected_groups) - 1) // 3 + 1
+            dynamic_height = 350 * num_rows
+
+            fig.update_layout(
+                plot_bgcolor="rgba(0,0,0,0)",
+                margin=dict(l=10, r=10, t=50, b=10),
+                legend=dict(
+                    title_text=color_col,
+                    bgcolor="rgba(255,255,255,0.5)",
+                    itemsizing="constant",
+                ),
+                height=dynamic_height
+            )
+
+            # Rendering
+            render_plotly(fig=fig, filename="umap_facet_custom", use_container_width=True)
+        else:
+            st.info("Please select at least one group to visualize.")
+
+    else:
+        st.warning("No UMAP coordinates found in adata.obsm['X_umap']")
+    
     st.subheader("📊 Cell Distribution")
 
     # =========================
