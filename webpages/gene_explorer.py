@@ -87,19 +87,21 @@ def render():
 
                 # 2. 绘图执行
                 if plot_type == 'Featureplot':
-                    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 3.5 * nrows), layout='constrained')
-                    axes_flat = [axes] if n_key == 1 else axes.flatten()
+                    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 3.5 * nrows), layout='constrained',squeeze=False)
+                    #axes_flat = [axes] if n_key == 1 else axes.flatten()
+                    axes_flat = axes.flatten()
                     for g, ax in zip(valid_genes, axes_flat):
                         sc.pl.embedding(adata, basis=basis, color=g, ax=ax, show=False, color_map=cmap)
                         ax.set_title(g)
                     for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
 
                 elif plot_type == 'Violinplot':
-                    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 4 * nrows), layout='constrained')
-                    axes_flat = [axes] if n_key == 1 else axes.flatten()
+                    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 4 * nrows), layout='constrained',squeeze=False)
+                    #axes_flat = [axes] if n_key == 1 else axes.flatten()
+                    axes_flat = axes.flatten()
                     for g, ax in zip(valid_genes, axes_flat):
                         # 注意：Scanpy violin 的 palette 直接接受 matplotlib cmap 名称
-                        sc.pl.violin(adata, keys=g, jitter=0.25, groupby=group, ax=ax, show=False, palette=palette)
+                        sc.pl.violin(adata, keys=g, jitter=0.25, groupby=group, use_raw=False,ax=ax, show=False, palette=palette)
                         ax.xaxis.set_major_locator(FixedLocator(ax.get_xticks()))
                         ax.set_xticklabels(ax.get_xticklabels(), rotation=45, ha='right')
                         for spine in ax.spines.values():
