@@ -7,7 +7,6 @@ import numpy as np
 import math
 from utils.load_data import get_adata
 
-
 def render():
     st.markdown("## 🧫 Gene Analysis Dashboard")
 
