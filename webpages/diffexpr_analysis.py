@@ -30,10 +30,8 @@ def render():
         mode = st.radio("Comparison mode", ["Group vs Rest", "Group vs Group"], horizontal=True)
 
         groups = adata.obs[groupby].astype(str).unique().tolist()
-        group1 = st.selectbox("Target group", ['All'] + groups, index = 1)
+        group1 = st.selectbox("Target group", groups, index = 0)
 
-        if group1 == "All":
-            group1 = "all"
 
         if mode == "Group vs Rest":
             group2 = "rest"
