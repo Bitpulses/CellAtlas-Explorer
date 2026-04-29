@@ -26,7 +26,7 @@ def render():
     # =========================
     # Parameters
     # =========================
-    st.subheader("⚙️ Parameters")
+    st.subheader("⚙️ Options")
 
     c1, c2, c3 = st.columns(3)
 
