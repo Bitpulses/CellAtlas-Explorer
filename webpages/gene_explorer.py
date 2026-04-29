@@ -1,193 +1,133 @@
+import scanpy as sc
 import streamlit as st
-import plotly.express as px
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-import pandas as pd
-import numpy as np
-import math
 from utils.load_data import get_adata
+import streamlit as st
+import scanpy as sc
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FixedLocator
+import matplotlib.colors as mcolors
+import io
+import re
 
 def render():
     st.markdown("## 🧫 Gene Analysis Dashboard")
-
-    # =========================
-    # 1. Load Data
-    # =========================
     adata = st.session_state.get("adata_proc", get_adata())
-    all_genes = adata.var_names.tolist()
 
-    # ===== gene select =====
-    global_genes = st.multiselect("🧬 Features", all_genes, default=all_genes[:10])
+    # 🔹 布局
+    options_col, plot_col = st.columns([1, 4])
 
-    if not global_genes:
-        st.info("👋 Please select at least one gene")
-        return
+    with options_col:
+        st.subheader("Options")
 
-    # =========================
-    # 2. UMAP FeaturePlot
-    # =========================
-    st.divider()
-    st.subheader("📍Embedding FeaturePlot")
+        st.markdown("<style>textarea {resize:none !important; height:100px !important;}</style>", unsafe_allow_html=True)
+        gene_input = st.text_area("🧬 Target Genes", placeholder="CD3E, CD8A, MS4A1", key="gene_input_panel")
 
-    if "X_umap" not in adata.obsm:
-        st.warning("No UMAP found. Please run UMAP first.")
-    else:
-        c1, c2, c3, c4 = st.columns([1.5, 1, 1, 1.5])
-
-        with c1:
-            n_cols = st.number_input("Number of Columns", min_value=1, max_value=5, value=3)
-        with c2:
-            dot_size = st.slider("Scatter Point Size", 1, 10, 2)
-        with c3:
-            use_raw = st.checkbox("Use Raw Count", value=False)
-        with c4:
-            colorscale = st.selectbox("Colormap", ["Viridis", "Magma", "Plasma", "Turbo", "RdBu_r"])
-
-        n_genes = len(global_genes)
-        n_rows = math.ceil(n_genes / n_cols)
-
-        coords = pd.DataFrame(adata.obsm['X_umap'], columns=['UMAP1', 'UMAP2'])
-
-        fig_umap = make_subplots(
-            rows=n_rows, cols=n_cols,
-            subplot_titles=global_genes,
-            horizontal_spacing=0.12,
-            vertical_spacing=0.12
+        valid_genes = []
+        if gene_input:
+            input_genes = list(dict.fromkeys(re.split(r'[,\s\n\t]+', gene_input.strip())))
+            input_genes = [g for g in input_genes if g]
+            valid_genes = [g for g in input_genes if g in adata.var_names]
+            
+            missing = [g for g in input_genes if g not in adata.var_names]
+            if missing:
+                st.toast(f"Missing: {', '.join(missing[:5])}", icon="⚠️")
+            st.caption(f"✅ {len(valid_genes)} valid | ❌ {len(missing)} invalid")
+        
+        plot_type = st.selectbox(
+            "Visualization Type",
+            ['Featureplot', 'Violinplot', 'Dotplot', 'Heatmap']
         )
 
-        for i, gene in enumerate(global_genes):
-            row = (i // n_cols) + 1
-            col = (i % n_cols) + 1
+    with plot_col:
+        if not valid_genes:
+            st.info("👈 Enter valid gene names in the left panel.")
+        else:
+            c1, c2, c3 = st.columns([1, 1, 1])
+            
+            if plot_type == 'Featureplot':
+                with c1: basis = st.selectbox("Basis", ["umap", "tsne", "pca"])
+                with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
+                with c3: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "inferno", "cividis","Reds","YlOrRd","RdPu","GnBu"], index=0)
+                palette = None; group = None
 
-            # ===== expression =====
-            X = adata.raw[:, gene].X if use_raw and adata.raw is not None else adata[:, gene].X
-            exp = X.toarray().flatten() if hasattr(X, "toarray") else X.flatten()
+            elif plot_type == 'Violinplot':
+                with c1: group = st.selectbox("Group By", adata.obs.columns)
+                with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
+                with c3: palette = st.selectbox("Palette (Qualitative)", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
+                cmap = None
 
-            fig_umap.add_trace(
-                go.Scattergl(
-                    x=coords['UMAP1'],
-                    y=coords['UMAP2'],
-                    mode='markers',
-                    marker=dict(
-                        size=dot_size,
-                        color=exp,
-                        colorscale=colorscale,
-                        showscale=True,
-                        colorbar=dict(
-                            thickness=8,
-                            len=0.7 / n_rows
-                        )
-                    ),
-                    name=gene,
-                    hovertemplate=f"<b>{gene}</b>: %{{marker.color:.2f}}<extra></extra>"
-                ),
-                row=row, col=col
-            )
+            elif plot_type == 'Dotplot':
+                with c1: group = st.selectbox("Group By", adata.obs.columns)
+                with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "RdYlBu_r"], index=0)
+                with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
+                ncols = 1
 
-        fig_umap.update_layout(
-            height=350 * n_rows,
-            showlegend=False,
-            template="simple_white"
-        )
+            elif plot_type == 'Heatmap':
+                with c1: group = st.selectbox("Group By", adata.obs.columns)
+                with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "RdBu_r","coolwarm","bwr","PiYG","YlGnBu", "Spectral_r", "hot"], index=2)
+                with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
+                ncols = 1
 
-        fig_umap.update_xaxes(showticklabels=False)
-        fig_umap.update_yaxes(showticklabels=False)
+            st.divider()
 
-        st.plotly_chart(fig_umap, use_container_width=True)
+            try:
+                plt.clf()
+                n_key = len(valid_genes)
+                nrows = (n_key + ncols - 1) // ncols
 
-    # =========================
-    # 3. Violin & Bubble
-    # =========================
-    st.divider()
-    st.subheader("🎻 (Violin & Bubble)")
+                # 1. 使用 Matplotlib 代替 Seaborn 处理分类颜色
+                if group and palette:
+                    categories = adata.obs[group].unique()
+                    n_colors = len(categories)
+                    # 从 Matplotlib 获取调色板并转换为 Hex 格式
+                    cmap_func = plt.get_cmap(palette)
+                    # 如果 n_colors 较少，取离散点；如果较多，均匀分布
+                    new_colors = [mcolors.to_hex(cmap_func(i / n_colors)) for i in range(n_colors)]
+                    adata.uns[f"{group}_colors"] = new_colors
 
-    v1, v2, v3 = st.columns(3)
+                # 2. 绘图执行
+                if plot_type == 'Featureplot':
+                    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 3.5 * nrows), layout='constrained')
+                    axes_flat = [axes] if n_key == 1 else axes.flatten()
+                    for g, ax in zip(valid_genes, axes_flat):
+                        sc.pl.embedding(adata, basis=basis, color=g, ax=ax, show=False, color_map=cmap)
+                        ax.set_title(g)
+                    for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
 
-    with v1:
-        group_col = st.selectbox("Select Group (obs)", adata.obs.columns)
+                elif plot_type == 'Violinplot':
+                    fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 4 * nrows), layout='constrained')
+                    axes_flat = [axes] if n_key == 1 else axes.flatten()
+                    for g, ax in zip(valid_genes, axes_flat):
+                        # 注意：Scanpy violin 的 palette 直接接受 matplotlib cmap 名称
+                        sc.pl.violin(adata, keys=g, jitter=0.25, groupby=group, ax=ax, show=False, palette=palette)
+                        ax.xaxis.set_major_locator(FixedLocator(ax.get_xticks()))
+                        ax.set_xticklabels(ax.get_xticklabels(), rotation=45, ha='right')
+                        for spine in ax.spines.values():
+                            spine.set_edgecolor('red'); spine.set_linewidth(1.2)
+                    for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
 
-    with v2:
-        v_type = st.radio("Plot Type", ["Violin Plot", "Bubble Plot (DotPlot)"], horizontal=True)
+                elif plot_type == 'Dotplot':
+                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group, show=False, color_map=cmap)
+                    fig = plt.gcf()
 
-    with v3:
-        v_color = st.selectbox("Color Palette", ["Set2", "Pastel", "Spectral"])
+                elif plot_type == 'Heatmap':
+                    sc.pl.heatmap(adata, var_names=valid_genes, groupby=group, show=False, cmap=cmap)
+                    fig = plt.gcf()
 
-    # ===== palette fix =====
-    palette_map = {
-        "Set2": px.colors.qualitative.Set2,
-        "Pastel": px.colors.qualitative.Pastel,
-        "Spectral": px.colors.diverging.Spectral
-    }
-    colors = palette_map[v_color]
+                st.pyplot(fig)
 
-    # ===== expression matrix =====
-    X = adata[:, global_genes].X
-    exp_matrix = X.toarray() if hasattr(X, "toarray") else X
+                # 下载逻辑
+                buf = io.BytesIO()
+                fig.savefig(buf, format="pdf", bbox_inches='tight')
+                st.download_button(
+                    label=f"💾 Download {plot_type} (PDF)",
+                    data=buf.getvalue(),
+                    file_name=f"{plot_type.lower()}.pdf",
+                    mime="application/pdf"
+                )
+                plt.close(fig)
 
-    df_long = pd.DataFrame(exp_matrix, columns=global_genes)
-    df_long['Group'] = adata.obs[group_col].values
+            except Exception as e:
+                st.error(f"Plotting Error: {e}")
 
-    df_melt = df_long.melt(
-        id_vars='Group',
-        var_name='Gene',
-        value_name='Expression'
-    )
-
-    # ===== color overflow fix =====
-    if df_melt["Group"].nunique() > len(colors):
-        colors = px.colors.qualitative.Dark24
-
-    if v_type == "Violin Plot":
-        fig_v = px.violin(
-            df_melt,
-            x="Gene",
-            y="Expression",
-            color="Group",
-            box=True,
-            points=None,
-            color_discrete_sequence=colors
-        )
-        st.plotly_chart(fig_v, use_container_width=True)
-
-    else:
-        bubble_df = df_melt.groupby(['Group', 'Gene']).agg(
-            Avg_Exp=('Expression', 'mean'),
-            Pct_Exp=('Expression', lambda x: (x > 0).mean() * 100)
-        ).reset_index()
-
-        fig_b = px.scatter(
-            bubble_df,
-            x="Gene",
-            y="Group",
-            size="Pct_Exp",
-            color="Avg_Exp",
-            color_continuous_scale="Reds",
-            size_max=20
-        )
-
-        st.plotly_chart(fig_b, use_container_width=True)
-
-    # =========================
-    # 4. Heatmap
-    # =========================
-    st.divider()
-    st.subheader("🔥 Heatmap")
-
-    h1, h2 = st.columns([2, 4])
-
-    with h1:
-        do_scale = st.checkbox("Z-Score (Gene-wise)", value=True)
-
-    heat_df = df_long.groupby('Group').mean()
-
-    if do_scale:
-        heat_df = (heat_df - heat_df.mean()) / heat_df.std()
-
-    fig_h = px.imshow(
-        heat_df.T,
-        aspect="auto",
-        color_continuous_scale='RdBu_r',
-        labels=dict(x="Group", y="Gene", color="Expression")
-    )
-
-    st.plotly_chart(fig_h, use_container_width=True)
+    return valid_genes
