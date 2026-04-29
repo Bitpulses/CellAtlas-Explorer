@@ -41,15 +41,11 @@ def render():
     st.divider()
 
     # custom or group umap
-
     st.markdown("### Cell UMAP")
 
     if "X_umap" in adata.obsm:
         # 1. Prepare base data
-        df = pd.DataFrame(
-            adata.obsm["X_umap"],
-            columns=["UMAP1", "UMAP2"]
-        )
+        df = pd.DataFrame(adata.obsm["X_umap"], columns=["UMAP1", "UMAP2"])
         
         # Identify categorical columns for grouping and coloring
         categorical_cols = [col for col in adata.obs.columns if adata.obs[col].dtype.name in ['category', 'object']]
@@ -61,10 +57,8 @@ def render():
         
         with c1:
             group_col = st.selectbox("Split By:", categorical_cols, index=0)
-        
         with c2:
-            color_col = st.selectbox("Color By:", categorical_cols, index=min(1, len(categorical_cols)-1))
-            
+            color_col = st.selectbox("Color By:", categorical_cols, index=min(1, len(categorical_cols)-1))  
         with c3:
             # Filter groups based on the selected Split By column
             available_options = all_groups_dict[group_col]
@@ -83,24 +77,19 @@ def render():
             df_plot = df[df[group_col].isin(selected_groups)].copy()
             
             # 3. Core Plotting Logic
-            fig = px.scatter(
-                df_plot,
-                x="UMAP1",
-                y="UMAP2",
-                color=color_col,
-                facet_col=group_col,
+            fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=color_col,facet_col=group_col,
                 facet_col_wrap=3,
-                render_mode="webgl",
+                render_mode="svg",
                 category_orders={
                     # Maintain global color palette consistency
                     color_col: all_groups_dict[color_col],
-                    # BUG FIX: Only include selected groups to prevent empty facet titles
+                    # Only include selected groups to prevent empty facet titles
                     group_col: [g for g in available_options if g in selected_groups]
                 }
             )
 
             # 4. Visual Enhancements
-            fig.update_traces(marker=dict(size=4, opacity=0.8))
+            fig.update_traces(marker=dict(size=6, opacity=1))
             
             # Hide axes for a cleaner UMAP look
             fig.update_xaxes(visible=False, showticklabels=False)
@@ -257,4 +246,3 @@ def render():
 
             render_plotly(fig_stack, filename="celltype_bar_plot", use_container_width=True)
 
-        st.divider()
