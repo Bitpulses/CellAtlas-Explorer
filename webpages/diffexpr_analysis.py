@@ -1,11 +1,7 @@
 """Differential Expression Page"""
-
 import streamlit as st
-import pandas as pd
-import numpy as np
 import scanpy as sc
 import matplotlib.pyplot as plt
-import plotly.express as px
 from utils.load_data import get_adata
 
 def render():
@@ -18,19 +14,32 @@ def render():
         st.warning("No cells available.")
         return
 
-    # =========================
-    # Parameters
-    # =========================
-    st.subheader("⚙️ Options")
-    c1, c2 = st.columns([1, 5])
+    c1, c2 = st.columns([1, 3])
 
     with c1:
-        groupby = st.selectbox("Group by", adata.obs.columns)
-        method = st.selectbox("Method", ["wilcoxon", "t-test", "logreg"])
-        mode = st.radio("Comparison mode", ["Group vs Rest", "Group vs Group"], horizontal=True)
+        # =========================
+        # Parameters
+        # =========================
+        st.subheader("⚙️ Options")
+
+        if "deg_done" not in st.session_state:
+            st.session_state["deg_done"] = False
+        if "success_info" not in st.session_state:
+            st.session_state["success_info"] = ""
+
+        def reset_status():
+            st.session_state["deg_done"] = False
+            st.session_state["success_info"] = ""
+
+    
+        groupby = st.selectbox("Group by", adata.obs.columns,on_change=reset_status)
+        method = st.selectbox("Statistical Test Method", ["wilcoxon", "t-test", "logreg",'t-test_overestim_var'],index =0, on_change=reset_status)
+        corr_method = st.selectbox("P-Value Correction Method",['benjamini-hochberg', 'bonferroni'],index=0,on_change=reset_status)
+        pts = st.selectbox("Calculate Expression Fractions?", [True, False],index=0, on_change=reset_status)
+        mode = st.radio("Comparison mode", ["Group vs Rest", "Group vs Group"], horizontal=True, on_change=reset_status)
 
         groups = adata.obs[groupby].astype(str).unique().tolist()
-        group1 = st.selectbox("Target group", groups, index = 0)
+        group1 = st.selectbox("Target group", ["All"] + groups, index = 0, on_change=reset_status)
 
 
         if mode == "Group vs Rest":
@@ -39,9 +48,14 @@ def render():
             remaining_groups = [g for g in groups if g != group1]
             group2 = st.selectbox("Reference group", remaining_groups, index=0)
 
+        
+        if group1 == 'All':
+            group1 = 'all'
+        else:
+            group1 = [group1]
+
         # Run Button
         run_clicked = st.button("🚀 Run DEG")
-
         # =========================
         # Run DEG Logic
         # =========================
@@ -51,21 +65,24 @@ def render():
                 sc.tl.rank_genes_groups(
                     adata,
                     groupby=groupby,
-                    groups=[group1],
+                    groups=group1,
                     reference=group2,
                     method=method,
+                    corr_method=corr_method,
                     use_raw=False,
-                    n_genes=adata.n_vars
-                )
+                    pts=pts
+                    )
                 st.session_state["deg_done"] = True
                 st.session_state["deg_params"] = (group1, group2)
-            st.success(f"✅ DEG for '{group1}' vs '{group2}' completed!")
+                st.session_state["success_info"] = f"✅ DEG analysis completed for '{", ".join(group1) if isinstance(group1, list) else group1}' vs '{group2}'!"
+
+        if st.session_state.get("deg_done",False):
+            st.success(st.session_state.get("success_info",""))
 
     # =========================
     # Show Results (C2 column)
     # =========================
     with c2:
-        # 💡 核心修复：确保后续所有逻辑都在此 if 块内，以安全访问 df
         if st.session_state.get("deg_done", False):
             st.markdown("### 📊 DEG Results")
 
@@ -76,65 +93,112 @@ def render():
                 st.error("DEG data not found in object. Please run again.")
                 return
 
-            result = adata.uns["rank_genes_groups"]
-
-            # 构建 DataFrame
-            df = pd.DataFrame({
-                "gene": result["names"][group1],
-                "logFC": result["logfoldchanges"][group1],
-                "pval": result["pvals"][group1],
-                "pval_adj": result["pvals_adj"][group1],
-                "score": result["scores"][group1]
-            })
-            df["comparison"] = f"{group1} vs {group2}"
-
-            f1, f2 = st.columns(2)
-            with f1:
-                pval_cutoff = st.slider("Adj p-value <", 0.0, 0.1, 0.05, step=0.001, format="%.3f")
-                logfc_cutoff = st.slider("logFC >", 0.0, 5.0, 0.25, step=0.1)
-
-                df_filtered = df[
-                    (df["pval_adj"] < pval_cutoff) &
-                    (abs(df["logFC"]) > logfc_cutoff)
-                ]
-
-                st.dataframe(
-                    df_filtered,
-                    use_container_width=True,
-                    column_config={
-                        "pval": st.column_config.NumberColumn(format="%.2e"),
-                        "pval_adj": st.column_config.NumberColumn(format="%.2e")
-                    }
-                )
-            with f2:
-                # --- Volcano Plot ---
-                st.markdown("#### 🌋 Volcano Plot")
-                df["-log10(pval_adj)"] = -np.log10(df["pval_adj"] + 1e-300)
+            df = sc.get.rank_genes_groups_df(adata, None)
+            #df['diff_pct'] = df[]
+            st.session_state["deg_results"] = df
+            
+            if mode == "Group vs Rest":
+                df['diff_pct'] = df['pct_nz_group'] - df['pct_nz_reference']
+            else:
+                if 'pts' in adata.uns['rank_genes_groups']:
+                    df['pct_nz_reference'] = df['names'].map(adata.uns['rank_genes_groups']['pts'][group2])
                 
-                fig_vol = px.scatter(
-                    df, x="logFC", y="-log10(pval_adj)",
-                    hover_name="gene", color="pval_adj",
-                    color_continuous_scale="Viridis_r", opacity=0.6
-                )
-                fig_vol.add_vline(x=logfc_cutoff, line_dash="dash", line_color="red")
-                fig_vol.add_vline(x=-logfc_cutoff, line_dash="dash", line_color="red")
-                fig_vol.add_hline(y=-np.log10(pval_cutoff), line_dash="dash", line_color="blue")
-                st.plotly_chart(fig_vol, use_container_width=True)
+                df['diff_pct'] = df['pct_nz_group'] - df['pct_nz_reference']
+
+            if mode == "Group vs Rest" and group1 == "all":
+                df['diff_pct'] = df['pct_nz_group'] - df['pct_nz_reference']
+                df['comparison'] = df['group'].astype(str) + " vs rest"
+            elif mode == "Group vs Group" and group1 == "all":
+                df["comparison"] = df['group'].astype(str) + " vs " + group2
+            else:
+                df['comparison'] = f"{group1[0]} vs {group2}"
+
+            print(adata.uns['rank_genes_groups'].keys())
+            print(df)
+
+            f1, f2,f3,f4 = st.columns(4)
+            with f1:
+                comparison_col = st.selectbox(
+                    "Comparison", 
+                    ["All"] + list(df["comparison"].unique()), 
+                    index=0)
+
+            with f2:
+                padj_cutoff = st.number_input(
+                    "Pvals_adj Cutoff", 
+                    min_value=0.0, 
+                    max_value=1.0, 
+                    value=0.05, 
+                    step=0.001, 
+                    format="%.3f")
+            with f3:
+                logfc_cutoff = st.number_input(
+                    "LogFoldChanges Cutoff", 
+                    min_value=0.0, 
+                    max_value=10.0, 
+                    value=0.58, 
+                    step=0.01)
+            with f4:
+                diffpct_cutoff = st.number_input(
+                    "Diff Pct Cutoff", 
+                    min_value=0.0, 
+                    max_value=1.0, 
+                    value=0.0, 
+                    step=0.05
+            )
+            
+            if comparison_col == "All":
+                df_filtered = df[
+                    (df["pvals_adj"] < padj_cutoff) &
+                    (abs(df["logfoldchanges"]) > logfc_cutoff) &
+                    (df["diff_pct"] > diffpct_cutoff )
+                    ]
+            else:
+                df_filtered = df[
+                    (df["comparison"] == comparison_col) &
+                    (df["pvals_adj"] < padj_cutoff) &
+                    (abs(df["logfoldchanges"]) > logfc_cutoff)&
+                    (df["diff_pct"] > diffpct_cutoff )
+                    ]
+            
+            st.dataframe(
+                df_filtered,
+                use_container_width=True,
+                height=600,
+                column_config={
+                    "pvals": st.column_config.NumberColumn(format="%.2e"),
+                    "pvals_adj": st.column_config.NumberColumn(format="%.2e")
+                }
+            )
+            # with f2:
+            #     # --- Volcano Plot ---
+            #     st.markdown("#### 🌋 Volcano Plot")
+            #     df["-log10(pval_adj)"] = -np.log10(df["pvals_adj"] + 1e-300)
+                
+            #     fig_vol = px.scatter(
+            #         df, x="logfoldchanges", y="-log10(pvals_adj)",
+            #         hover_name="gene", color="pvals_adj",
+            #         color_continuous_scale="Viridis_r", opacity=0.6
+            #     )
+            #     fig_vol.add_vline(x=logfc_cutoff, line_dash="dash", line_color="red")
+            #     fig_vol.add_vline(x=-logfc_cutoff, line_dash="dash", line_color="red")
+            #     fig_vol.add_hline(y=-np.log10(pval_cutoff), line_dash="dash", line_color="blue")
+            #     st.plotly_chart(fig_vol, use_container_width=True)
 
             # --- DotPlot ---
             st.divider()
             st.markdown("### 🔵 DotPlot")
-            sort_mode = st.selectbox("Ranking method", ["score", "logFC", "pval_adj"])
+            sort_mode = st.selectbox("Ranking method", ["scores", "logfoldchanges", "pvals_adj"])
             
-            if sort_mode == "score":
-                df_sorted = df.sort_values("score", ascending=False)
-            elif sort_mode == "logFC":
-                df_sorted = df.sort_values("logFC", ascending=False)
+            if sort_mode == "scores":
+                df_sorted = df.sort_values("scores", ascending=False)
+            elif sort_mode == "logfoldchanges":
+                df_sorted = df.sort_values("logfoldchanges", ascending=False)
             else:
-                df_sorted = df.sort_values("pval_adj", ascending=True)
+                df_sorted = df.sort_values("pvals_adj", ascending=True)
 
             top_n = st.slider("Top genes", 5, 100, 20)
-            genes_plot = df_sorted["gene"].head(top_n).tolist()
+            genes_plot = df_sorted["names"].head(top_n).tolist()
 
             if genes_plot:
                 from plotting.plotly_dotplot import plotly_dotplot
