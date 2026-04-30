@@ -106,7 +106,10 @@ def main():
 
     for idx, page_name in enumerate(PAGE_CONFIG.keys()):
         with tabs[idx]:
-            PAGE_CONFIG[page_name]()
-
+            try:
+                PAGE_CONFIG[page_name]()
+            except Exception as e:
+                st.error(f"⚠️ Page '{page_name}' Some Error!")
+                st.exception(e)
 if __name__ == "__main__":
     main()
