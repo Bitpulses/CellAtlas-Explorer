@@ -1,4 +1,6 @@
 """Differential Expression Page"""
+from ast import PyCF_TYPE_COMMENTS
+
 import streamlit as st
 import scanpy as sc
 import matplotlib.pyplot as plt
@@ -26,16 +28,19 @@ def render():
             st.session_state["deg_done"] = False
         if "success_info" not in st.session_state:
             st.session_state["success_info"] = ""
+        if "deg_results" not in st.session_state:
+            st.session_state["deg_results"] = None
 
         def reset_status():
             st.session_state["deg_done"] = False
             st.session_state["success_info"] = ""
+            #st.session_state["deg_results"] = None
 
     
         groupby = st.selectbox("Group by", adata.obs.columns,on_change=reset_status)
         method = st.selectbox("Statistical Test Method", ["wilcoxon", "t-test", "logreg",'t-test_overestim_var'],index =0, on_change=reset_status)
         corr_method = st.selectbox("P-Value Correction Method",['benjamini-hochberg', 'bonferroni'],index=0,on_change=reset_status)
-        pts = st.selectbox("Calculate Expression Fractions?", [True, False],index=0, on_change=reset_status)
+        #pts = st.selectbox("Calculate Expression Fractions?", [True, False],index=0, on_change=reset_status)
         mode = st.radio("Comparison mode", ["Group vs Rest", "Group vs Group"], horizontal=True, on_change=reset_status)
 
         groups = adata.obs[groupby].astype(str).unique().tolist()
@@ -70,9 +75,10 @@ def render():
                     method=method,
                     corr_method=corr_method,
                     use_raw=False,
-                    pts=pts
+                    pts=True
                     )
                 st.session_state["deg_done"] = True
+                st.session_state['has_run'] = True
                 st.session_state["deg_params"] = (group1, group2)
                 st.session_state["success_info"] = f"✅ DEG analysis completed for '{", ".join(group1) if isinstance(group1, list) else group1}' vs '{group2}'!"
 
@@ -83,30 +89,25 @@ def render():
     # Show Results (C2 column)
     # =========================
     with c2:
-        if st.session_state.get("deg_done", False):
+        if st.session_state.get("has_run", False):
             st.markdown("### 📊 DEG Results")
 
             group1, group2 = st.session_state["deg_params"]
             
-            # 检查 uns 中是否存在结果，防止 session_state 与数据不同步
             if "rank_genes_groups" not in adata.uns:
                 st.error("DEG data not found in object. Please run again.")
                 return
 
             df = sc.get.rank_genes_groups_df(adata, None)
-            #df['diff_pct'] = df[]
-            st.session_state["deg_results"] = df
-            
-            if mode == "Group vs Rest":
+
+            if 'pct_nz_reference' in df.columns:
                 df['diff_pct'] = df['pct_nz_group'] - df['pct_nz_reference']
             else:
                 if 'pts' in adata.uns['rank_genes_groups']:
                     df['pct_nz_reference'] = df['names'].map(adata.uns['rank_genes_groups']['pts'][group2])
-                
                 df['diff_pct'] = df['pct_nz_group'] - df['pct_nz_reference']
 
             if mode == "Group vs Rest" and group1 == "all":
-                df['diff_pct'] = df['pct_nz_group'] - df['pct_nz_reference']
                 df['comparison'] = df['group'].astype(str) + " vs rest"
             elif mode == "Group vs Group" and group1 == "all":
                 df["comparison"] = df['group'].astype(str) + " vs " + group2
@@ -115,6 +116,9 @@ def render():
 
             print(adata.uns['rank_genes_groups'].keys())
             print(df)
+
+                        #df['diff_pct'] = df[]
+            st.session_state["deg_results"] = df
 
             f1, f2,f3,f4 = st.columns(4)
             with f1:
@@ -145,26 +149,26 @@ def render():
                     max_value=1.0, 
                     value=0.0, 
                     step=0.05
-            )
-            
+                    )
+                       
             if comparison_col == "All":
                 df_filtered = df[
                     (df["pvals_adj"] < padj_cutoff) &
                     (abs(df["logfoldchanges"]) > logfc_cutoff) &
-                    (df["diff_pct"] > diffpct_cutoff )
+                    (df['diff_pct'] > diffpct_cutoff)
                     ]
             else:
                 df_filtered = df[
                     (df["comparison"] == comparison_col) &
                     (df["pvals_adj"] < padj_cutoff) &
-                    (abs(df["logfoldchanges"]) > logfc_cutoff)&
-                    (df["diff_pct"] > diffpct_cutoff )
+                    (abs(df["logfoldchanges"]) > logfc_cutoff) &
+                    (df['diff_pct'] > diffpct_cutoff)
                     ]
-            
+    
             st.dataframe(
                 df_filtered,
                 use_container_width=True,
-                height=600,
+                height=520,
                 column_config={
                     "pvals": st.column_config.NumberColumn(format="%.2e"),
                     "pvals_adj": st.column_config.NumberColumn(format="%.2e")
@@ -184,37 +188,49 @@ def render():
             #     fig_vol.add_vline(x=-logfc_cutoff, line_dash="dash", line_color="red")
             #     fig_vol.add_hline(y=-np.log10(pval_cutoff), line_dash="dash", line_color="blue")
             #     st.plotly_chart(fig_vol, use_container_width=True)
-
-            # --- DotPlot ---
-            st.divider()
-            st.markdown("### 🔵 DotPlot")
-            sort_mode = st.selectbox("Ranking method", ["scores", "logfoldchanges", "pvals_adj"])
-            
-            if sort_mode == "scores":
-                df_sorted = df.sort_values("scores", ascending=False)
-            elif sort_mode == "logfoldchanges":
-                df_sorted = df.sort_values("logfoldchanges", ascending=False)
-            else:
-                df_sorted = df.sort_values("pvals_adj", ascending=True)
-
-            top_n = st.slider("Top genes", 5, 100, 20)
-            genes_plot = df_sorted["names"].head(top_n).tolist()
-
-            if genes_plot:
-                from plotting.plotly_dotplot import plotly_dotplot
-                fig_dp = plotly_dotplot(adata, genes_plot, groupby, scale=True)
-                st.plotly_chart(fig_dp, use_container_width=True)
-
-            # --- Heatmap ---
-            st.divider()
-            st.markdown("### 🔥 Heatmap")
-            if st.checkbox("Show Heatmap"):
-                heatmap_genes = genes_plot[:30] # 进一步限制避免卡顿
-                sc.pl.heatmap(
-                    adata, var_names=heatmap_genes, groupby=groupby,
-                    show=False, figsize=(8, 6), cmap='viridis'
-                )
-                st.pyplot(plt.gcf())
-                plt.close() # 必须关闭以防内存泄漏
         else:
             st.info("💡 Please configure options on the left and click 'Run DEG' to see results.")
+
+    if st.session_state.get("deg_done",False):
+        # --- DotPlot ---
+        st.divider()
+        st.markdown("### 🔵 DotPlot")
+        top_n_per_group = st.slider("Top genes", 5, 20, 3)
+        
+        df_plotted = (
+                st.session_state["deg_results"].sort_values("scores", ascending=False)
+                .groupby("comparison")
+                .head(top_n_per_group)
+            )
+
+        genes_plot = df_plotted["names"].unique().tolist()
+
+        with st.expander("Selection Details (Selection Stats)"):
+            st.write(f"Total unique genes for plotting: {len(genes_plot)}")
+            st.dataframe(df_plotted,
+            column_config={
+                "pvals": st.column_config.NumberColumn(format="%.2e"),
+                "pvals_adj": st.column_config.NumberColumn(format="%.2e")
+            })
+
+        group = "clusters"
+        cmap= "RdBu_r"
+
+        if genes_plot:
+            sc.pl.dotplot(adata, var_names=genes_plot, groupby=group, show=False, color_map=cmap)
+            fig = plt.gcf()
+            st.pyplot(fig)
+            plt.close(fig)
+
+
+        # --- Heatmap ---
+        st.divider()
+        st.markdown("### 🔥 Heatmap")
+        if st.checkbox("Show Heatmap"):
+            heatmap_genes = genes_plot[:30] # 进一步限制避免卡顿
+            sc.pl.heatmap(
+                adata, var_names=heatmap_genes, groupby=groupby,
+                show=False, figsize=(8, 6), cmap='viridis'
+            )
+            st.pyplot(plt.gcf())
+            plt.close() 
