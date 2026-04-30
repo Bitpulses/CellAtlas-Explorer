@@ -47,9 +47,9 @@ def render():
         df = pd.DataFrame(adata.obsm["X_umap"], columns=["UMAP1", "UMAP2"])
         
         # Identify categorical columns for grouping and coloring
-        categorical_cols = [col for col in adata.obs.columns if adata.obs[col].dtype.name in ['category', 'object']]
+        categorical_cols = [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']]
         # Pre-calculate unique values for consistent color mapping
-        all_groups_dict = {col: sorted(adata.obs[col].unique().tolist()) for col in categorical_cols}
+        all_groups_dict = {col: sorted(obs[col].unique().tolist()) for col in categorical_cols}
 
         # --- UI Selection Area ---
         c1, c2, c3 = st.columns([1, 1, 3])
@@ -70,8 +70,8 @@ def render():
 
         if selected_groups:
             # Sync metadata to DataFrame
-            df[group_col] = adata.obs[group_col].values
-            df[color_col] = adata.obs[color_col].values if color_col != group_col else df[group_col]
+            df[group_col] = obs[group_col].values
+            df[color_col] = obs[color_col].values if color_col != group_col else df[group_col]
             
             # Filter DataFrame to include only selected groups
             df_plot = df[df[group_col].isin(selected_groups)].copy()
