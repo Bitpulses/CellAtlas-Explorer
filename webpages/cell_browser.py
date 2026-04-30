@@ -1,5 +1,6 @@
 """Cell Analysis page module"""
 
+from networkx import second_order_centrality
 import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
@@ -31,11 +32,15 @@ def render():
         st.error("No celltype/cluster column found in adata.obs")
         return
 
-    group_col = dataconfig.get("group_column_name", None)
     group_col = dataconfig.get("metadata_columns", {}).get("group_column_name","group")
     if group_col is None:
         st.error("No group column found in adata.obs")
         return
+
+    # Identify categorical columns for grouping and coloring
+    categorical_cols = [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']]
+    # Pre-calculate unique values for consistent color mapping
+    all_groups_dict = {col: sorted(obs[col].unique().tolist()) for col in categorical_cols}
 
     st.divider()
 
@@ -46,45 +51,42 @@ def render():
         # 1. Prepare base data
         df = pd.DataFrame(adata.obsm["X_umap"], columns=["UMAP1", "UMAP2"])
         
-        # Identify categorical columns for grouping and coloring
-        categorical_cols = [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']]
-        # Pre-calculate unique values for consistent color mapping
-        all_groups_dict = {col: sorted(obs[col].unique().tolist()) for col in categorical_cols}
+
 
         # --- UI Selection Area ---
         c1, c2, c3 = st.columns([1, 1, 3])
         
         with c1:
-            group_col = st.selectbox("Split By:", categorical_cols, index=0)
+            split_by = st.selectbox("Split By:", categorical_cols, index=categorical_cols.index(group_col))
         with c2:
-            remaining_cols = [g for g in categorical_cols if g != group_col]
+            remaining_cols = [g for g in categorical_cols if g != split_by]
             color_col = st.selectbox("Color By:", remaining_cols, index=min(1, len(remaining_cols)-1))  
         with c3:
             # Filter groups based on the selected Split By column
-            available_options = all_groups_dict[group_col]
+            available_options = all_groups_dict[split_by]
             selected_groups = st.multiselect(
-                f"Select {group_col} subset:", 
+                f"Select {split_by} subset:", 
                 options=available_options,
                 default=available_options[:6]
             )
 
         if selected_groups:
             # Sync metadata to DataFrame
-            df[group_col] = obs[group_col].values
-            df[color_col] = obs[color_col].values if color_col != group_col else df[group_col]
+            df[split_by] = obs[split_by].values
+            df[color_col] = obs[color_col].values if color_col != split_by else df[split_by]
             
             # Filter DataFrame to include only selected groups
-            df_plot = df[df[group_col].isin(selected_groups)].copy()
+            df_plot = df[df[split_by].isin(selected_groups)].copy()
             
             # 3. Core Plotting Logic
-            fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=color_col,facet_col=group_col,
+            fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=color_col,facet_col=split_by,
                 facet_col_wrap=3,
                 render_mode="svg",
                 category_orders={
                     # Maintain global color palette consistency
                     color_col: all_groups_dict[color_col],
                     # Only include selected groups to prevent empty facet titles
-                    group_col: [g for g in available_options if g in selected_groups]
+                    split_by: [g for g in available_options if g in selected_groups]
                 }
             )
 
@@ -168,25 +170,23 @@ def render():
         sub_col1, sub_col2, sub_col3 = st.columns(3)
 
         with sub_col1:
-            group_col = st.selectbox("Group column", [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']],
-                                     index=obs.columns.get_loc(group_col))
+            first_group_col = st.selectbox("Group column",categorical_cols,
+                                     index=categorical_cols.index(group_col)
+                                     )
         with sub_col2:
-           remaining_cols = [
-               col for col in obs.columns 
-               if obs[col].dtype.name in ['category', 'object'] and col != group_col
-               ]
-           celltype_col = st.selectbox("Celltype column", remaining_cols, index=obs.columns.get_loc(celltype_col))
+            remaining_cols = [col for col in categorical_cols if col != first_group_col]
+            second_group_col = st.selectbox("Celltype column", remaining_cols, index=categorical_cols.index(celltype_col))
         with sub_col3:
             mode = st.selectbox("Mode", ['Count', 'Fraction',"Sankey"], index=1)
             
         comp_df = (
-            obs.groupby([group_col, celltype_col])
+            obs.groupby([first_group_col, second_group_col])
             .size()
             .reset_index(name="Count")
         )
 
         # Normalize to proportion
-        comp_df["Fraction"] = comp_df.groupby(group_col)["Count"].transform(lambda x: x / x.sum())
+        comp_df["Fraction"] = comp_df.groupby(first_group_col)["Count"].transform(lambda x: x / x.sum())
 
         st.dataframe(comp_df, use_container_width=True)
 
@@ -195,8 +195,8 @@ def render():
             sankey_df = comp_df.copy()
 
             # Create nodes
-            groups = list(sankey_df[group_col].unique())
-            celltypes = list(sankey_df[celltype_col].unique())
+            groups = list(sankey_df[first_group_col].unique())
+            celltypes = list(sankey_df[second_group_col].unique())
 
             labels = groups + celltypes
 
@@ -205,8 +205,8 @@ def render():
             celltype_map = {c: i + len(groups) for i, c in enumerate(celltypes)}
 
             # Links
-            source = sankey_df[group_col].map(group_map)
-            target = sankey_df[celltype_col].map(celltype_map)
+            source = sankey_df[first_group_col].map(group_map)
+            target = sankey_df[second_group_col].map(celltype_map)
             value = sankey_df["Count"]
 
             fig_sankey = go.Figure(
@@ -238,9 +238,9 @@ def render():
 
             fig_stack = px.bar(
                 comp_df,
-                x=group_col,
+                x=first_group_col,
                 y=y_val,
-                color=celltype_col,
+                color=second_group_col,
                 #color_discrete_sequence=px.colors.qualitative.Dark24
             )
 
