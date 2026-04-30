@@ -6,7 +6,6 @@ import plotly.graph_objects as go
 from utils.load_data import get_adata
 from utils.render_plotly import render_plotly
 from config.loader import get_config
-
 import pandas as pd
 
 
@@ -58,7 +57,8 @@ def render():
         with c1:
             group_col = st.selectbox("Split By:", categorical_cols, index=0)
         with c2:
-            color_col = st.selectbox("Color By:", categorical_cols, index=min(1, len(categorical_cols)-1))  
+            remaining_cols = [g for g in categorical_cols if g != group_col]
+            color_col = st.selectbox("Color By:", remaining_cols, index=min(1, len(remaining_cols)-1))  
         with c3:
             # Filter groups based on the selected Split By column
             available_options = all_groups_dict[group_col]
@@ -136,7 +136,9 @@ def render():
 
         sub_col1, _ = st.columns(2)
         with sub_col1:
-            bar_data_col = st.selectbox("Select column for counting", obs.columns, index=obs.columns.get_loc(celltype_col))
+            bar_data_col = st.selectbox("Select column for counting",
+                                        [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']],
+                                        index=obs.columns.get_loc(celltype_col))
     
         # Convert to string (avoid plotly category bug)
         obs[bar_data_col] = obs[bar_data_col].astype(str)
@@ -166,9 +168,14 @@ def render():
         sub_col1, sub_col2, sub_col3 = st.columns(3)
 
         with sub_col1:
-            group_col = st.selectbox("Group column", obs.columns, index=obs.columns.get_loc(group_col))
+            group_col = st.selectbox("Group column", [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']],
+                                     index=obs.columns.get_loc(group_col))
         with sub_col2:
-            celltype_col = st.selectbox("Celltype column", obs.columns, index=obs.columns.get_loc(celltype_col))
+           remaining_cols = [
+               col for col in obs.columns 
+               if obs[col].dtype.name in ['category', 'object'] and col != group_col
+               ]
+           celltype_col = st.selectbox("Celltype column", remaining_cols, index=obs.columns.get_loc(celltype_col))
         with sub_col3:
             mode = st.selectbox("Mode", ['Count', 'Fraction',"Sankey"], index=1)
             
