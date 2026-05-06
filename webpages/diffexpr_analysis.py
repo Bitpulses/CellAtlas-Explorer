@@ -6,6 +6,10 @@ import streamlit as st
 import scanpy as sc
 import matplotlib.pyplot as plt
 from utils.load_data import get_adata
+import plotly.express as px
+import pandas as pd
+
+
 
 def render():
     st.title("🧬 Differential Expression")
@@ -170,10 +174,18 @@ def render():
                 (df_filtered["pvals_adj"] < padj_cutoff) & (df_filtered["logfoldchanges"] > logfc_cutoff),
                 (df_filtered["pvals_adj"] < padj_cutoff) & (df_filtered["logfoldchanges"] < -logfc_cutoff),
             ]
-
             choices = ["UP", "DN"]
 
             df_filtered["regulation"] = np.select(conditions, choices, default="NS")
+
+            conditions = [
+                (df["pvals_adj"] < padj_cutoff) & (df["logfoldchanges"] > logfc_cutoff),
+                (df["pvals_adj"] < padj_cutoff) & (df["logfoldchanges"] < -logfc_cutoff)
+            ]
+
+            df["regulation"] = np.select(conditions, choices, default="NS")
+
+            st.session_state["deg_results"] = df
 
             st.dataframe(
                 df_filtered,
@@ -199,24 +211,43 @@ def render():
                 """, 
                 unsafe_allow_html=True
             )
-            # with f2:
-            #     # --- Volcano Plot ---
-            #     st.markdown("#### 🌋 Volcano Plot")
-            #     df["-log10(pval_adj)"] = -np.log10(df["pvals_adj"] + 1e-300)
-                
-            #     fig_vol = px.scatter(
-            #         df, x="logfoldchanges", y="-log10(pvals_adj)",
-            #         hover_name="gene", color="pvals_adj",
-            #         color_continuous_scale="Viridis_r", opacity=0.6
-            #     )
-            #     fig_vol.add_vline(x=logfc_cutoff, line_dash="dash", line_color="red")
-            #     fig_vol.add_vline(x=-logfc_cutoff, line_dash="dash", line_color="red")
-            #     fig_vol.add_hline(y=-np.log10(pval_cutoff), line_dash="dash", line_color="blue")
-            #     st.plotly_chart(fig_vol, use_container_width=True)
+
         else:
             st.info("💡 Please configure options on the left and click 'Run DEG' to see results.")
+    
+    st.divider()
+    st.markdown("#### Volcano Plot")
 
     if st.session_state.get("deg_done",False):
+        df = st.session_state["deg_results"]
+        from plotting.degvis import plot_volcano
+        from utils.render2svg import render_matplotlib_fig_to_svg
+        from plotting.degvis import plot_diffpct
+
+        @st.cache_data
+        def get_svg_plot(df, logfc_cutoff, padj_cutoff,plot_type='Volcanoplot'):
+            if plot_type == "Volcanoplot":
+                fig = plot_volcano(df, logfc_cutoff, padj_cutoff)
+
+            else:
+                fig = plot_diffpct(df, logfc_cutoff, padj_cutoff)
+            svg_data = render_matplotlib_fig_to_svg(fig)
+            return svg_data
+        
+        plot_type = st.selectbox("Plot Type", ['Volcanoplot','Diffpctplot'], index=0)
+
+        svg_plot = get_svg_plot(df, logfc_cutoff, padj_cutoff, plot_type=plot_type)
+        st.image(svg_plot)
+    
+
+        # fig = plot_volcano(df)
+        # fig = render_matplotlib_fig_to_svg(fig)
+        # st.image(fig)
+        # fig = plot_diffpct(df)
+        # fig = render_matplotlib_fig_to_svg(fig)
+        # st.image(fig)
+
+
         # --- DotPlot ---
         st.divider()
         st.markdown("### 🔵 DotPlot")
