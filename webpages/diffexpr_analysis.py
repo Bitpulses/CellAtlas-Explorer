@@ -140,6 +140,7 @@ def render():
                     value=0.05, 
                     step=0.001, 
                     format="%.3f")
+                st.session_state['padj_cutoff'] = padj_cutoff
             with f3:
                 logfc_cutoff = st.number_input(
                     "LogFoldChanges Cutoff", 
@@ -147,6 +148,8 @@ def render():
                     max_value=10.0, 
                     value=0.58, 
                     step=0.01)
+                st.session_state['logfc_cutoff'] = logfc_cutoff
+
             with f4:
                 diffpct_cutoff = st.number_input(
                     "Diff Pct Cutoff", 
@@ -155,7 +158,7 @@ def render():
                     value=0.0, 
                     step=0.05
                     )
-                       
+                st.session_state['diffpct_cutoff'] = diffpct_cutoff       
             if comparison_col == "All":
                 df_filtered = df[
                     (df["pvals_adj"] < padj_cutoff) &
@@ -225,18 +228,26 @@ def render():
         from plotting.degvis import plot_diffpct
 
         @st.cache_data
-        def get_svg_plot(df, logfc_cutoff, padj_cutoff,plot_type='Volcanoplot'):
+        def get_svg_plot(df, logfc_cutoff, padj_cutoff,plot_type='Volcanoplot',colormap="viridis"):
             if plot_type == "Volcanoplot":
-                fig = plot_volcano(df, logfc_cutoff, padj_cutoff)
-
+                fig = plot_volcano(df, logfc_cutoff, padj_cutoff,colormap)
             else:
-                fig = plot_diffpct(df, logfc_cutoff, padj_cutoff)
+                fig = plot_diffpct(df, logfc_cutoff, padj_cutoff,colormap)
             svg_data = render_matplotlib_fig_to_svg(fig)
             return svg_data
         
-        plot_type = st.selectbox("Plot Type", ['Volcanoplot','Diffpctplot'], index=0)
+        col1, col2 = st.columns(2)
+        color_map="viridis"
+        with col1:
+            plot_type = st.selectbox("Plot Type", ['Volcanoplot','Diffpctplot'], index=0)
+        if plot_type == "Diffpctplot":
+            with col2:
+                color_map = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "inferno", "cividis","Reds","YlOrRd","RdPu","GnBu"], index=0)
 
-        svg_plot = get_svg_plot(df, logfc_cutoff, padj_cutoff, plot_type=plot_type)
+        svg_plot = get_svg_plot(df, st.session_state['logfc_cutoff'],
+                                 st.session_state['padj_cutoff'],
+                                   plot_type=plot_type,
+                                   colormap=color_map)
         st.image(svg_plot)
     
 
