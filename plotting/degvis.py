@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from adjustText import adjust_text
 
-def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05):
+def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05,colormap="viridis"):
     df["neg_log10p"] = -np.log10(df["pvals_adj"] + 1e-300)
 
     comps = df["comparison"].unique()
@@ -63,7 +63,7 @@ def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05):
     return fig
 
 
-def plot_diffpct(df, logfc_cutoff=0.58, padj_cutoff=0.05):
+def plot_diffpct(df, logfc_cutoff=0.58, padj_cutoff=0.05,colormap="viridis"):
     df = df.copy()
     df["neg_log10p"] = -np.log10(df["pvals_adj"] + 1e-300)
 
@@ -90,13 +90,13 @@ def plot_diffpct(df, logfc_cutoff=0.58, padj_cutoff=0.05):
             sub["diff_pct"],
             sub["logfoldchanges"],
             c=sub["neg_log10p"],
-            cmap="viridis",
+            cmap=colormap,
             s=30,
             alpha=1,
             edgecolors="none",
             rasterized=True
         )
-        plt.colorbar(sc, ax=ax, shrink=0.4, pad=0.05, label="-log10(p-adj)")
+        plt.colorbar(sc, ax=ax, shrink=0.3, pad=0.05, label="-log10(p-adj)")
 
         # reference lines
         ax.axhline(0, ls="--", lw=1, c="black", alpha=0.3)
@@ -135,7 +135,6 @@ def plot_diffpct(df, logfc_cutoff=0.58, padj_cutoff=0.05):
             spine.set_visible(True)
             spine.set_linewidth(1)
 
-    # 删除多余 subplot
     for ax in axes[n:]:
         fig.delaxes(ax)
 
