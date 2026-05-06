@@ -1,6 +1,7 @@
 """Differential Expression Page"""
 from ast import PyCF_TYPE_COMMENTS
 
+import numpy as np
 import streamlit as st
 import scanpy as sc
 import matplotlib.pyplot as plt
@@ -164,7 +165,16 @@ def render():
                     (abs(df["logfoldchanges"]) > logfc_cutoff) &
                     (df['diff_pct'] > diffpct_cutoff)
                     ]
-    
+                
+            conditions = [
+                (df_filtered["pvals_adj"] < padj_cutoff) & (df_filtered["logfoldchanges"] > logfc_cutoff),
+                (df_filtered["pvals_adj"] < padj_cutoff) & (df_filtered["logfoldchanges"] < -logfc_cutoff),
+            ]
+
+            choices = ["UP", "DN"]
+
+            df_filtered["regulation"] = np.select(conditions, choices, default="NS")
+
             st.dataframe(
                 df_filtered,
                 use_container_width=True,
@@ -172,7 +182,22 @@ def render():
                 column_config={
                     "pvals": st.column_config.NumberColumn(format="%.2e"),
                     "pvals_adj": st.column_config.NumberColumn(format="%.2e")
-                }
+                })
+            
+            counts = df_filtered["regulation"].value_counts()
+
+            up_count = counts.get("UP", 0)
+            dn_count = counts.get("DN", 0)
+
+            st.markdown(
+                f"""
+                <div style="text-align: right; font-family: sans-serif; font-size: 16px;">
+                    <span style="color: #ff4b4b; font-weight: bold;">UP Genes : {up_count}</span>
+                    <span style="color: #666; margin: 0 10px;">|</span>
+                    <span style="color: #1f77b4; font-weight: bold;">DN Genes : {dn_count}</span>
+                </div>
+                """, 
+                unsafe_allow_html=True
             )
             # with f2:
             #     # --- Volcano Plot ---
