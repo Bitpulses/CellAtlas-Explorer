@@ -244,7 +244,7 @@ def render():
             with col2:
                 color_map = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "inferno", "cividis","Reds","YlOrRd","RdPu","GnBu"], index=0)
 
-        svg_plot = get_svg_plot(df, st.session_state['logfc_cutoff'],
+        svg_plot = get_svg_plot(df,st.session_state['logfc_cutoff'],
                                  st.session_state['padj_cutoff'],
                                    plot_type=plot_type,
                                    colormap=color_map)
