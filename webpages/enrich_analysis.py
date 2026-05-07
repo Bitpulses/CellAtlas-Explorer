@@ -62,15 +62,20 @@ def render():
                 },
                 use_container_width=True)
     
-        
+        st.markdown("#### Enrichment results")
         go = enrich_analysis(genes = df_filtered['names'],gene_set=r'msigdb_sets\m5.go.v2026.1.Mm.symbols.gmt',org='mouse')
         go['ONTOLOGY'] = go['Term'].str.split('_').str[0]
         go['Term_Names'] = go['Term'].str.split('_', n=1).str[1].str.replace('_', ' ').str.lower()
         go.insert(loc=1, column='ONTOLOGY', value=go.pop('ONTOLOGY'))
         go.insert(loc=3, column='Term_Names', value=go.pop('Term_Names'))
 
-        st.dataframe(go)
+        st.dataframe(go,
+                     column_config={
+                         "P-value": st.column_config.NumberColumn(format="%.2e"),
+                         "Adjusted P-value": st.column_config.NumberColumn(format="%.2e")
+                         })
 
+        st.markdown("#### Enrichment plot")
         import gseapy as gp
         import matplotlib.pyplot as plt
 
