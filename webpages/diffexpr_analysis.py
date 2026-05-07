@@ -12,7 +12,7 @@ import pandas as pd
 
 
 def render():
-    st.title("🧬 Differential Expression")
+    st.markdown("## 🧬 Differential Expression")
     st.caption("Flexible DEG analysis powered by Scanpy")
 
     adata = st.session_state.get("adata_proc", get_adata())
@@ -295,7 +295,6 @@ def render():
             st.image(svg)
             plt.close(fig)
         
-
         else:
             sc.pl.heatmap(
                 adata, var_names=genes_plot, groupby=group_by,swap_axes=True,
