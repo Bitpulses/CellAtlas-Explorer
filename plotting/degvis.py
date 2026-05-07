@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from adjustText import adjust_text
 
-def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05,colormap="viridis"):
+def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05):
     df["neg_log10p"] = -np.log10(df["pvals_adj"] + 1e-300)
 
     comps = df["comparison"].unique()
@@ -20,6 +20,8 @@ def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05,colormap="viridis"):
         ax = axes[i]
         sub = df[df["comparison"] == comp].copy()
 
+        print(sub["regulation"].value_counts())
+        
         sub["regulation"] = "NS"
         sig = sub["pvals_adj"] < padj_cutoff
         sub.loc[sig & (sub["logfoldchanges"] > logfc_cutoff), "regulation"] = "UP"
