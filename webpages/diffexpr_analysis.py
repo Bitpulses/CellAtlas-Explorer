@@ -262,13 +262,6 @@ def render():
         st.image(svg_plot)
     
 
-        # fig = plot_volcano(df)
-        # fig = render_matplotlib_fig_to_svg(fig)
-        # st.image(fig)
-        # fig = plot_diffpct(df)
-        # fig = render_matplotlib_fig_to_svg(fig)
-        # st.image(fig)
-
 
         # --- DotPlot ---
         st.divider()
@@ -278,7 +271,8 @@ def render():
         with g_col1:
             genes_plot_type = st.selectbox("Gene Plot Type", ['Dotplot','Heatmap'], index=0)
         with g_col2:
-            group_by = st.selectbox("Group By", adata.obs.columns)
+            columns_list = [str(col) for col in adata.obs.columns]
+            group_by = st.selectbox("Group By", options=columns_list, index=0)
         with g_col3:
             top_n_per_group = st.number_input("Top Genes Number",min_value=0,max_value=30,value=5,step=1)
         with g_col4:
@@ -294,14 +288,6 @@ def render():
 
         genes_plot = df_plotted["names"].unique().tolist()
 
-        with st.expander("Selection Details (Selection Stats)"):
-            st.write(f"Total unique genes for plotting: {len(genes_plot)}")
-            st.dataframe(df_plotted,
-            column_config={
-                "pvals": st.column_config.NumberColumn(format="%.2e"),
-                "pvals_adj": st.column_config.NumberColumn(format="%.2e")
-            })
-        
         if genes_plot_type == "Dotplot" and genes_plot:
             sc.pl.dotplot(adata, var_names=genes_plot, groupby=group_by, show=False, color_map=expr_cmap,rasterized=is_rasterized)
             fig = plt.gcf()
@@ -312,10 +298,18 @@ def render():
 
         else:
             sc.pl.heatmap(
-                adata, var_names=genes_plot, groupby=group_by,
+                adata, var_names=genes_plot, groupby=group_by,swap_axes=True,
                 show=False, figsize=(8, 6), cmap=expr_cmap,rasterized=is_rasterized
             )
             fig = plt.gcf()
             svg = render_matplotlib_fig_to_svg(fig)
             st.image(svg)
             plt.close() 
+
+        with st.expander("Gene Selection Details (Selection Stats)"):
+            st.write(f"Total unique genes for plotting: {len(genes_plot)}")
+            st.dataframe(df_plotted,
+            column_config={
+                "pvals": st.column_config.NumberColumn(format="%.2e"),
+                "pvals_adj": st.column_config.NumberColumn(format="%.2e")
+            })
