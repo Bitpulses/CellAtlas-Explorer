@@ -52,6 +52,7 @@ def render_matplotlib_fig_to_svg(
             buf,
             format="svg",
             bbox_inches="tight",
+            dpi=300,
             transparent=True
         )
 
