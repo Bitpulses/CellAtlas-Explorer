@@ -9,6 +9,8 @@ import matplotlib.colors as mcolors
 import io
 import re
 
+from utils.render2svg import render_matplotlib_fig_to_svg
+
 def render():
     st.markdown("## 🧫 Gene Analysis Dashboard")
     adata = st.session_state.get("adata_proc", get_adata())
@@ -42,30 +44,34 @@ def render():
         if not valid_genes:
             st.info("👈 Enter valid gene names in the left panel.")
         else:
-            c1, c2, c3 = st.columns([1, 1, 1])
+            c1, c2, c3,c4 = st.columns([1, 1, 1,1])
             
             if plot_type == 'Featureplot':
                 with c1: basis = st.selectbox("Basis", ["umap", "tsne", "pca"])
                 with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
                 with c3: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "inferno", "cividis","Reds","YlOrRd","RdPu","GnBu"], index=0)
+                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 palette = None; group = None
 
             elif plot_type == 'Violinplot':
                 with c1: group = st.selectbox("Group By", adata.obs.columns)
                 with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
                 with c3: palette = st.selectbox("Palette (Qualitative)", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
+                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 cmap = None
 
             elif plot_type == 'Dotplot':
                 with c1: group = st.selectbox("Group By", adata.obs.columns)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "RdYlBu_r"], index=0)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
+                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 ncols = 1
 
             elif plot_type == 'Heatmap':
                 with c1: group = st.selectbox("Group By", adata.obs.columns)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "RdBu_r","coolwarm","bwr","PiYG","YlGnBu", "Spectral_r", "hot"], index=2)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
+                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 ncols = 1
 
             st.divider()
@@ -92,8 +98,11 @@ def render():
                     axes_flat = axes.flatten()
                     for g, ax in zip(valid_genes, axes_flat):
                         sc.pl.embedding(adata, basis=basis, color=g, ax=ax, show=False, color_map=cmap)
+                        for collection in ax.collections:
+                            collection.set_rasterized(is_rasterized)
                         ax.set_title(g)
                     for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
+
 
                 elif plot_type == 'Violinplot':
                     fig, axes = plt.subplots(nrows, ncols, figsize=(4 * ncols, 4 * nrows), layout='constrained',squeeze=False)
@@ -101,7 +110,7 @@ def render():
                     axes_flat = axes.flatten()
                     for g, ax in zip(valid_genes, axes_flat):
                         # 注意：Scanpy violin 的 palette 直接接受 matplotlib cmap 名称
-                        sc.pl.violin(adata, keys=g, jitter=0.25, groupby=group, use_raw=False,ax=ax, show=False, palette=palette)
+                        sc.pl.violin(adata, keys=g, jitter=0.25, groupby=group, use_raw=False,ax=ax, show=False, palette=palette,rasterized=is_rasterized)
                         ax.xaxis.set_major_locator(FixedLocator(ax.get_xticks()))
                         ax.set_xticklabels(ax.get_xticklabels(), rotation=45, ha='right')
                         for spine in ax.spines.values():
@@ -109,16 +118,17 @@ def render():
                     for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
 
                 elif plot_type == 'Dotplot':
-                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group, show=False, color_map=cmap)
+                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group, show=False, color_map=cmap,rasterized=is_rasterized)
                     fig = plt.gcf()
 
                 elif plot_type == 'Heatmap':
-                    sc.pl.heatmap(adata, var_names=valid_genes, groupby=group, show=False, cmap=cmap)
+                    sc.pl.heatmap(adata, var_names=valid_genes, groupby=group, show=False, cmap=cmap,swap_axes=True,rasterized=is_rasterized)
                     fig = plt.gcf()
 
-                st.pyplot(fig)
+                svg = render_matplotlib_fig_to_svg(fig)
+                st.image(svg)
 
-                # 下载逻辑
+                # Downloads
                 buf = io.BytesIO()
                 fig.savefig(buf, format="pdf", bbox_inches='tight')
                 st.download_button(
