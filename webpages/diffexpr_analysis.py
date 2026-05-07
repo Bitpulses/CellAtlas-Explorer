@@ -272,9 +272,20 @@ def render():
 
         # --- DotPlot ---
         st.divider()
-        st.markdown("### 🔵 DotPlot")
-        top_n_per_group = st.slider("Top genes", 5, 20, 3)
+        st.markdown("### 🔵 Gene Expression Plot")
+        g_col1, g_col2, g_col3, g_col4, g_col5 = st.columns(5)
         
+        with g_col1:
+            genes_plot_type = st.selectbox("Gene Plot Type", ['Dotplot','Heatmap'], index=0)
+        with g_col2:
+            group_by = st.selectbox("Group By", adata.obs.columns)
+        with g_col3:
+            top_n_per_group = st.number_input("Top Genes Number",min_value=0,max_value=30,value=5,step=1)
+        with g_col4:
+           expr_cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "RdBu_r","coolwarm","bwr","PiYG","YlGnBu", "Spectral_r", "hot"], index=2)
+
+        with g_col5:
+            is_rasterized = st.selectbox("rasterized",['True','False'],index=0)
         df_plotted = (
                 st.session_state["deg_results"].sort_values("scores", ascending=False)
                 .groupby("comparison")
@@ -290,25 +301,21 @@ def render():
                 "pvals": st.column_config.NumberColumn(format="%.2e"),
                 "pvals_adj": st.column_config.NumberColumn(format="%.2e")
             })
-
-        group = "clusters"
-        cmap= "RdBu_r"
-
-        if genes_plot:
-            sc.pl.dotplot(adata, var_names=genes_plot, groupby=group, show=False, color_map=cmap)
+        
+        if genes_plot_type == "Dotplot" and genes_plot:
+            sc.pl.dotplot(adata, var_names=genes_plot, groupby=group_by, show=False, color_map=expr_cmap,rasterized=is_rasterized)
             fig = plt.gcf()
-            st.pyplot(fig)
+            svg = render_matplotlib_fig_to_svg(fig)
+            st.image(svg)
             plt.close(fig)
+        
 
-
-        # --- Heatmap ---
-        st.divider()
-        st.markdown("### 🔥 Heatmap")
-        if st.checkbox("Show Heatmap"):
-            heatmap_genes = genes_plot[:30] # 进一步限制避免卡顿
+        else:
             sc.pl.heatmap(
-                adata, var_names=heatmap_genes, groupby=groupby,
-                show=False, figsize=(8, 6), cmap='viridis'
+                adata, var_names=genes_plot, groupby=group_by,
+                show=False, figsize=(8, 6), cmap=expr_cmap,rasterized=is_rasterized
             )
-            st.pyplot(plt.gcf())
+            fig = plt.gcf()
+            svg = render_matplotlib_fig_to_svg(fig)
+            st.image(svg)
             plt.close() 
