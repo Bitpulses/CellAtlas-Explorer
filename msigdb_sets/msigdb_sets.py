@@ -9,7 +9,7 @@ msigdb_genesets = {
             "BioCarta":"msigdb_sets/c2.cp.biocarta.v2026.1.Hs.symbols.gmt",
             "Reactome":"msigdb_sets/c2.cp.reactome.v2026.1.Hs.symbols.gmt",
             "WikiPathways":"msigdb_sets/c2.cp.wikipathways.v2026.1.Hs.symbols.gmt",
-            "HALMARK":"msigdb_sets/h.all.v2026.1.Hs.symbols.gmt"
+            "HALLMARK":"msigdb_sets/h.all.v2026.1.Hs.symbols.gmt"
         },
         "Mouse" : {
             "GO":"msigdb_sets/m5.go.v2026.1.Mm.symbols.gmt",
@@ -21,6 +21,6 @@ msigdb_genesets = {
             "BioCarta":"msigdb_sets/m2.cp.biocarta.v2026.1.Mm.symbols.gmt",
             "Reactome":"msigdb_sets/m2.cp.reactome.v2026.1.Mm.symbols.gmt",
             "WikiPathways":"msigdb_sets/m2.cp.wikipathways.v2026.1.Mm.symbols.gmt",
-            "HALMARK":"msigdb_sets/mh.all.v2026.1.Mm.symbols.gmt",
+            "HALLMARK":"msigdb_sets/mh.all.v2026.1.Mm.symbols.gmt",
         }
     }
