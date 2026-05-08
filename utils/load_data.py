@@ -7,7 +7,7 @@ from config.loader import get_config
 def get_adata():
 
     dataconfig = get_config()
-    path = dataconfig.get("data", {}).get("adata_data_path","data\pancreas_day15.h5ad")
+    path = dataconfig.get("data", {}).get("adata_data_path","data/pancreas_day15.h5ad")
     adata = sc.read_h5ad(path)
 
     n_donors = 10  # how much donors
