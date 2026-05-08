@@ -184,8 +184,8 @@ def render():
 
     with stat_col:
         # Place Selection Boxes inside the Left Column
-        selected_a = st.selectbox("Select First Column:", adata.obs.columns, key="col_a")
-        selected_b = st.selectbox("Select Second Column (Crosstab):", ["None"] + list(adata.obs.columns), key="col_b")
+        selected_a = st.selectbox("Select First Column:", adata.obs.select_dtypes(include=['category']).columns, key="col_a")
+        selected_b = st.selectbox("Select Second Column (Crosstab):", ["None"] + list(adata.obs.select_dtypes(include=['category']).columns), key="col_b")
         
         if selected_b == "None":
             # Calculate single column stats
