@@ -143,5 +143,5 @@ def render():
 
 
         with st.expander("Background Information"):
-            from msigdb_sets.enrichr_doc import enrichr_documents
+            from docs.enrichr_doc import enrichr_documents
             enrichr_documents()
