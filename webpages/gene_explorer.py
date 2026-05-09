@@ -54,21 +54,21 @@ def render():
                 palette = None; group = None
 
             elif plot_type == 'Violinplot':
-                with c1: group = st.selectbox("Group By", adata.obs.columns)
+                with c1: group = st.selectbox("Group By", adata.obs.select_dtypes(include=['category','object']).columns)
                 with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
                 with c3: palette = st.selectbox("Palette (Qualitative)", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
                 with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 cmap = None
 
             elif plot_type == 'Dotplot':
-                with c1: group = st.selectbox("Group By", adata.obs.columns)
+                with c1: group = st.selectbox("Group By", adata.obs.select_dtypes(include=['category','object']).columns)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "RdYlBu_r"], index=0)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
                 with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 ncols = 1
 
             elif plot_type == 'Heatmap':
-                with c1: group = st.selectbox("Group By", adata.obs.columns)
+                with c1: group = st.selectbox("Group By", adata.obs.select_dtypes(include=['category','object']).columns)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "RdBu_r","coolwarm","bwr","PiYG","YlGnBu", "Spectral_r", "hot"], index=2)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
                 with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
