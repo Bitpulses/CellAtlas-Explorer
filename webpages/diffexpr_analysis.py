@@ -225,10 +225,10 @@ def render():
         else:
             st.info("💡 Please configure options on the left and click 'Run DEG' to see results.")
     
-    st.divider()
-    st.markdown("#### Volcano Plot")
-
     if st.session_state.get("deg_done",False):
+        st.divider()
+        st.markdown("#### Volcano Plot")
+    
         df = st.session_state["deg_results"].copy()
         from plotting.degvis import plot_volcano
         from utils.render2svg import render_matplotlib_fig_to_svg
@@ -271,7 +271,7 @@ def render():
         with g_col1:
             genes_plot_type = st.selectbox("Gene Plot Type", ['Dotplot','Heatmap'], index=0)
         with g_col2:
-            columns_list = [col for col in adata.obs.columns]
+            columns_list = adata.obs.select_dtypes(include=['category','object']).columns
             group_by = st.selectbox("Group By", options=columns_list, index=0)
         with g_col3:
             top_n_per_group = st.number_input("Top Genes Number",min_value=0,max_value=30,value=5,step=1)
