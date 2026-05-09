@@ -10,6 +10,10 @@ import scanpy as sc
 from utils.render_plotly import render_plotly
 from config.loader import get_config
 
+from utils.colors import get_categorical_color_map
+
+
+
 dataconfig = get_config()
 
 adata = get_adata()
@@ -54,13 +58,15 @@ def render():
     st.divider()
 
     c1, c2 = st.columns([1, 1])
+
+    color_map = get_categorical_color_map(
+    adata.obs[celltype_col].astype(str).unique()
+)
+
     with c1:
         group_col = celltype_col
         if "X_umap" in adata.obsm:
-            df = pd.DataFrame(
-                adata.obsm["X_umap"],
-                columns=["UMAP1", "UMAP2"]
-            )
+            df = pd.DataFrame(adata.obsm["X_umap"],columns=["UMAP1", "UMAP2"])
             df[group_col] = adata.obs[group_col].values
             df_plot = df.sample(min(10000, len(df)))
 
@@ -69,6 +75,7 @@ def render():
                 x="UMAP1",
                 y="UMAP2",
                 color=group_col,
+                color_discrete_map=color_map,
                 render_mode="webgl",
             )
 
@@ -79,22 +86,19 @@ def render():
             fig.update_layout(
                 plot_bgcolor="rgba(0,0,0,0)",
                 margin=dict(l=0, r=0, t=0, b=0),
+                xaxis=dict(visible=False),
+                yaxis=dict(visible=False),
                 
-                # 移除坐标轴所有元素
-                xaxis=dict(visible=False),      # 隐藏X轴
-                yaxis=dict(visible=False),      # 隐藏Y轴
-                
-                # 移除图例标题，紧凑显示
                 legend=dict(
                     title_text="",
-                    font=dict(size=20),
+                    font=dict(size=16),
                     bgcolor="rgba(255,255,255,0.7)",
                     borderwidth=0,
                     itemsizing="constant",
                 ),
                 showlegend=True,
                 width=600,
-                height=600
+                height=550
             )
             render_plotly(fig=fig, filename="umap_plot", use_container_width=True)
 
@@ -104,53 +108,65 @@ def render():
     with c2:
         cell_counts = adata.obs[celltype_col].value_counts().reset_index()
         cell_counts.columns = ["cell_type", "count"]
-
-        fig = px.pie(
+        cell_counts["fraction"] = (cell_counts["count"] /cell_counts["count"].sum())
+        cell_counts["percent"] = (cell_counts["fraction"] * 100).round(1)
+        cell_counts = cell_counts.sort_values("fraction", ascending=False)
+        
+        fig = px.bar(
             cell_counts,
-            names="cell_type",
-            values="count",
-            hole=0.2,   # 👈donut
+            x="fraction",
+            y="cell_type",
+            orientation="h",
+            text="percent",
+            color="cell_type",
+            color_discrete_map=color_map
             )
 
         fig.update_traces(
-            hoverinfo='label+percent',
-            textinfo='label+percent', textfont_size=20,
-            marker=dict(
-                     # colors=colors, 
-                     line=dict(color='#000000', width=1)))
-        fig.update_layout(
-            height=600,
-            width=600,
-            showlegend=True,
-        margin=dict(l=10, r=10, t=10, b=10),
-        legend=dict(
-                    title_text="",
-                    font=dict(size=20),
-                    bgcolor="rgba(255,255,255,0.7)",
-                    borderwidth=1,
-                    itemsizing="constant",
-                ),
+            texttemplate="%{text:.2f}%",
+            textposition="inside",
+            textfont=dict(size=16)
         )
 
-        render_plotly(fig=fig, filename="celltype_pie_chart", use_container_width=True)
+        fig.update_layout(
+            height=550,
+            showlegend=False,
+            xaxis_title="Fraction",
+            yaxis_title="Cell Type",
+            plot_bgcolor="white",
+            margin=dict(l=10,r=40,t=10,b=10),
+            xaxis=dict(
+                tickfont=dict(size=16, color="black"),
+                title_font=dict(size=16, color="black")
+            ),
+            yaxis=dict(
+                tickfont=dict(size=16, color="black"),
+                title_font=dict(size=16, color="black")
+            ),
+        )
+
+        fig.update_xaxes(tickformat=".0%")
+        # fig.update_yaxes(tickfont=dict(size=20, color="black"))
+
+        render_plotly(
+            fig=fig,
+            filename="celltype_composition_bar",
+            use_container_width=True
+        )
+
 
     st.divider()
 
-
     # QC Violin Plots
     st.markdown("### 🎻Overview Violin")
-    obs = adata.obs
+
     samples_col = dataconfig.get("metadata_columns", {}).get("samples_column_name",None)
 
-    if samples_col not in obs.columns:
-        st.warning("No donor column found in adata.obs")
-        return
-    obs[samples_col] = obs[samples_col].astype("category")
-    if samples_col not in obs.columns:
+    if samples_col not in adata.obs.columns:
         st.warning(f"Column '{samples_col}' not found.")
         return
     # auto determine number of columns based on unique categories in samples_col
-    n_cats = obs[samples_col].nunique()
+    n_cats = adata.obs[samples_col].nunique()
     if n_cats <= 5:       n_cols = 4
     elif n_cats <= 15:    n_cols = 2
     else:                 n_cols = 1
@@ -166,9 +182,9 @@ def render():
         batch = metrics[i : i + n_cols]
         cols = st.columns(len(batch)) # create columns based on batch size
         for j, (col_name, title, is_log) in enumerate(batch):
-            if col_name not in obs: continue
+            if col_name not in adata.obs: continue
             with cols[j]:
-                fig = plot_qc_violin(obs, samples_col, col_name, title, is_log)
+                fig = plot_qc_violin(adata.obs, samples_col, col_name, title, is_log)
                 st.plotly_chart(fig, use_container_width=True, key=f"qc_{col_name}_{i}")
 
     st.divider()
@@ -184,8 +200,16 @@ def render():
 
     with stat_col:
         # Place Selection Boxes inside the Left Column
-        selected_a = st.selectbox("Select First Column:", adata.obs.select_dtypes(include=['category']).columns, key="col_a")
-        selected_b = st.selectbox("Select Second Column (Crosstab):", ["None"] + list(adata.obs.select_dtypes(include=['category']).columns), key="col_b")
+        selected_a = st.selectbox(
+            "Select First Column:",
+            adata.obs.select_dtypes(include=['category']).columns,
+            key="col_a")
+        
+        selected_b = st.selectbox(
+            "Select Second Column (Crosstab):",
+            ["None"] + list(adata.obs.select_dtypes(include=['category']).columns),
+            key="col_b")
+
         
         if selected_b == "None":
             # Calculate single column stats
