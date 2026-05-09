@@ -202,12 +202,12 @@ def render():
         # Place Selection Boxes inside the Left Column
         selected_a = st.selectbox(
             "Select First Column:",
-            adata.obs.select_dtypes(include=['category']).columns,
+            adata.obs.select_dtypes(include=['category','object']).columns,
             key="col_a")
         
         selected_b = st.selectbox(
             "Select Second Column (Crosstab):",
-            ["None"] + list(adata.obs.select_dtypes(include=['category']).columns),
+            ["None"] + list(adata.obs.select_dtypes(include=['category','object']).columns),
             key="col_b")
 
         
