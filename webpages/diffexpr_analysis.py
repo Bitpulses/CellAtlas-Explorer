@@ -42,7 +42,7 @@ def render():
             #st.session_state["deg_results"] = None
 
     
-        groupby = st.selectbox("Group by", adata.obs.columns,on_change=reset_status)
+        groupby = st.selectbox("Group by", adata.obs.select_dtypes(include=['category','object']).columns, on_change=reset_status)
         method = st.selectbox("Statistical Test Method", ["wilcoxon", "t-test", "logreg",'t-test_overestim_var'],index =0, on_change=reset_status)
         corr_method = st.selectbox("P-Value Correction Method",['benjamini-hochberg', 'bonferroni'],index=0,on_change=reset_status)
         #pts = st.selectbox("Calculate Expression Fractions?", [True, False],index=0, on_change=reset_status)
