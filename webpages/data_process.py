@@ -68,8 +68,6 @@ def render():
     c2.metric("Genes", adata.n_vars)
     c3.metric("Has UMAP", "Yes" if "X_umap" in adata.obsm else "No")
 
-
-    adata = st.session_state.adata_proc
     pipeline = st.session_state.pipeline
 
     # =========================
@@ -98,8 +96,7 @@ def render():
                 (adata.obs["pct_counts_hb"] < max_hb)
             )
 
-            adata = adata[mask].copy()
-            st.session_state.adata_proc = adata
+            adata = adata[mask]
             
             pipeline["qc"] = True            
 
@@ -120,9 +117,9 @@ def render():
         if run:
             sc.pp.normalize_total(adata, target_sum=1e4)
             sc.pp.log1p(adata)
-            adata.layers['log1p_norm'] = adata.X.copy()
+            #adata.layers['log1p_norm'] = adata.X.copy()
 
-            st.session_state.adata_proc = adata
+            #st.session_state.adata_proc = adata
 
             pipeline["norm"] = True
             st.rerun() 
@@ -153,7 +150,7 @@ def render():
 
         if run:
             sc.pp.scale(adata, max_value=max_value)
-            adata.layers['scaled'] = adata.X.copy()
+            #adata.layers['scaled'] = adata.X.copy()
             pipeline["scale"] = True
             st.rerun()
 
@@ -236,8 +233,11 @@ def render():
     st.divider()
     st.markdown("###  UMAP Visualization")
 
-    celltype_col = dataconfig.get("metadata_columns", {}).get("celltype_column_name","celltype")
-
+    celltype_col = dataconfig.get("metadata_columns", {}).get(
+        "celltype_column_name", 
+        dataconfig.get("celltype_column_name", "celltype")
+        )
+    
     if "X_umap" in adata.obsm:
         df = pd.DataFrame(
             adata.obsm["X_umap"],
