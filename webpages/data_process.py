@@ -8,6 +8,8 @@ import scanpy as sc
 import scanpy.external as sce
 
 from utils.render_plotly import render_plotly
+from config.data_config import dataconfig
+
 
 # =========================
 # Init
@@ -234,17 +236,18 @@ def render():
     st.divider()
     st.markdown("###  UMAP Visualization")
 
-    group_col = "clusters"
+    celltype_col = dataconfig.get("metadata_columns", {}).get("celltype_column_name","celltype")
+
     if "X_umap" in adata.obsm:
         df = pd.DataFrame(
             adata.obsm["X_umap"],
             columns=["UMAP1", "UMAP2"]
             )
-        df[group_col] = adata.obs[group_col].values
+        df[celltype_col] = adata.obs[celltype_col].values
 
         df_plot = df.sample(min(10000, len(df)))
 
-        fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=group_col,render_mode="webgl")
+        fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=celltype_col,render_mode="webgl")
         fig.update_traces(
             marker=dict(size=6)
         )
