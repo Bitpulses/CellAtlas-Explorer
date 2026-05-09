@@ -60,7 +60,9 @@ def render():
             split_by = st.selectbox("Split By:", categorical_cols, index=categorical_cols.index(group_col))
         with c2:
             remaining_cols = [g for g in categorical_cols if g != split_by]
-            color_col = st.selectbox("Color By:", remaining_cols, index=min(1, len(remaining_cols)-1))  
+            default_idx = remaining_cols.index(celltype_col) if celltype_col in remaining_cols else 0
+
+            color_col = st.selectbox("Color By:", remaining_cols, index=default_idx)  
         with c3:
             # Filter groups based on the selected Split By column
             available_options = all_groups_dict[split_by]
@@ -138,9 +140,11 @@ def render():
 
         sub_col1, _ = st.columns(2)
         with sub_col1:
+            default_idx = categorical_cols.index(celltype_col) if celltype_col in categorical_cols else 0
+
             bar_data_col = st.selectbox("Select column for counting",
                                         [col for col in obs.columns if obs[col].dtype.name in ['category', 'object']],
-                                        index=obs.columns.get_loc(celltype_col))
+                                        index=default_idx)
     
         # Convert to string (avoid plotly category bug)
         obs[bar_data_col] = obs[bar_data_col].astype(str)
@@ -175,7 +179,13 @@ def render():
                                      )
         with sub_col2:
             remaining_cols = [col for col in categorical_cols if col != first_group_col]
-            second_group_col = st.selectbox("Celltype column", remaining_cols, index=categorical_cols.index(celltype_col))
+            default_idx = remaining_cols.index(celltype_col) if celltype_col in remaining_cols else 0
+
+            second_group_col = st.selectbox(
+                "Celltype column",
+                remaining_cols,
+                index=default_idx)
+            
         with sub_col3:
             mode = st.selectbox("Mode", ['Count', 'Fraction',"Sankey"], index=1)
             
