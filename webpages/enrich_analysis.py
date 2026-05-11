@@ -3,7 +3,6 @@ import copy
 
 from altair import value
 from matplotlib.pyplot import viridis
-from networkx import spectral_bisection
 from scipy.optimize import golden
 import streamlit as st
 import pandas as pd

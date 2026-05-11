@@ -1,6 +1,5 @@
 """Cell Analysis page module"""
 
-from networkx import second_order_centrality
 import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go

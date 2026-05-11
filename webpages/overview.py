@@ -1,4 +1,3 @@
-from altair import sample
 import streamlit as st
 import pandas as pd
 from utils.load_data import get_adata
