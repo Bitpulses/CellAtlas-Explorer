@@ -119,14 +119,20 @@ def render():
             orientation="h",
             text="percent",
             color="cell_type",
-            color_discrete_map=color_map
+            color_discrete_map=color_map,
+            hover_data={
+                "count": True,
+                "fraction": ":.3f",
+                "percent": ":.2f",
+                "cell_type": True}
             )
 
         fig.update_traces(
             texttemplate="%{text:.2f}%",
             textposition="auto",
             textfont=dict(size=16),
-            marker_cornerradius=15
+            marker_cornerradius=15,
+            hovertemplate="<b>%{y}</b><br>" +"Count: %{customdata[0]}<br>" +"Fraction: %{x:.3f}<br>" +"Percent: %{text:.2f}%<extra></extra>",
         )
 
         fig.update_layout(
