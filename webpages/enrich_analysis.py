@@ -1,7 +1,6 @@
 """Spatial page module"""
 import copy
 
-from altair import value
 from matplotlib.pyplot import viridis
 from scipy.optimize import golden
 import streamlit as st
