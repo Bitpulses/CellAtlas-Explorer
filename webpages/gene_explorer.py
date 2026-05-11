@@ -1,5 +1,8 @@
+from email.policy import default
+
 import scanpy as sc
 import streamlit as st
+from config import data_config
 from utils.load_data import get_adata
 import streamlit as st
 import scanpy as sc
@@ -9,7 +12,10 @@ import matplotlib.colors as mcolors
 import io
 import re
 
+from config.loader import get_config
+
 from utils.render2svg import render_matplotlib_fig_to_svg
+
 
 def render():
     st.markdown("## 🧫 Gene Analysis Dashboard")
@@ -22,7 +28,8 @@ def render():
         st.subheader("Options")
 
         st.markdown("<style>textarea {resize:none !important; height:100px !important;}</style>", unsafe_allow_html=True)
-        gene_input = st.text_area("🧬 Target Genes", placeholder="CD3E, CD8A, MS4A1", key="gene_input_panel")
+        gene_input = st.text_area("🧬 Target Genes", placeholder="CD3E, CD8A, MS4A1", key="gene_input_panel",
+                                  help="For feature plots and violin plots, it's best not to exceed 20 genes, as this may cause lag.")
 
         valid_genes = []
         if gene_input:
@@ -45,7 +52,18 @@ def render():
             st.info("👈 Enter valid gene names in the left panel.")
         else:
             c1, c2, c3,c4 = st.columns([1, 1, 1,1])
-            
+
+            dataconfig = get_config()
+
+            celltype_col = dataconfig.get("metadata_columns", {}).get("celltype_column_name","celltype")
+
+            options_col = adata.obs.select_dtypes(include=['category','object']).columns
+
+            if celltype_col in options_col:
+                default_col_index = options_col.get_loc(celltype_col)
+            else:
+                default_col_index = 0
+
             if plot_type == 'Featureplot':
                 with c1: basis = st.selectbox("Basis", ["umap", "tsne", "pca"])
                 with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
@@ -54,24 +72,24 @@ def render():
                 palette = None; group = None
 
             elif plot_type == 'Violinplot':
-                with c1: group = st.selectbox("Group By", adata.obs.select_dtypes(include=['category','object']).columns)
+                with c1: group = st.selectbox("Group By", options_col, index = default_col_index)
                 with c2: ncols = st.number_input("Grid Columns", 1, 6, 3)
                 with c3: palette = st.selectbox("Palette (Qualitative)", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
                 with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 cmap = None
 
             elif plot_type == 'Dotplot':
-                with c1: group = st.selectbox("Group By", adata.obs.select_dtypes(include=['category','object']).columns)
+                with c1: group = st.selectbox("Group By", options_col, index = default_col_index)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "RdYlBu_r"], index=0)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
                 with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
                 ncols = 1
 
             elif plot_type == 'Heatmap':
-                with c1: group = st.selectbox("Group By", adata.obs.select_dtypes(include=['category','object']).columns)
+                with c1: group = st.selectbox("Group By", options_col, index = default_col_index)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "RdBu_r","coolwarm","bwr","PiYG","YlGnBu", "Spectral_r", "hot"], index=2)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
-                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
+                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0);standard_scale = st.selectbox("standard_scale",['None','var','obs'], index=0)
                 ncols = 1
 
             st.divider()
@@ -97,7 +115,7 @@ def render():
                     #axes_flat = [axes] if n_key == 1 else axes.flatten()
                     axes_flat = axes.flatten()
                     for g, ax in zip(valid_genes, axes_flat):
-                        sc.pl.embedding(adata, basis=basis, color=g, ax=ax, show=False, color_map=cmap)
+                        sc.pl.embedding(adata, basis=basis, color=g, ax=ax, use_raw = False,show=False, color_map=cmap)
                         for collection in ax.collections:
                             collection.set_rasterized(is_rasterized)
                         ax.set_title(g)
@@ -118,11 +136,11 @@ def render():
                     for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
 
                 elif plot_type == 'Dotplot':
-                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group, show=False, color_map=cmap,rasterized=is_rasterized)
+                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group,use_raw = False, show=False, color_map=cmap,rasterized=is_rasterized)
                     fig = plt.gcf()
 
                 elif plot_type == 'Heatmap':
-                    sc.pl.heatmap(adata, var_names=valid_genes, groupby=group, show=False, cmap=cmap,swap_axes=True,rasterized=is_rasterized)
+                    sc.pl.heatmap(adata, var_names=valid_genes, groupby=group, show=False,use_raw = False,standard_scale=standard_scale, cmap=cmap,swap_axes=True,rasterized=is_rasterized)
                     fig = plt.gcf()
 
                 svg = render_matplotlib_fig_to_svg(fig)
