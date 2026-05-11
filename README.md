@@ -16,6 +16,8 @@ An interactive single-cell RNA-seq analysis platform built with Streamlit and Sc
 
 ## Quick Start
 
+### pip install
+
 ```bash
 # 1. Clone the repository
 cd CellAtlas_Explorer
@@ -29,7 +31,25 @@ pip install -r requirements.txt
 # 4. Launch the app
 streamlit run app.py
 ```
+### conda install
 
+```bash
+# 1. create env
+conda create -n cellatlas_explorer
+conda activate cellatlas_explorer
+
+conda install python=3.14
+
+# install packages
+conda install streamlit scanpy plotly adjustText
+pip install setuptools==81.0
+pip install gseapy 
+
+
+# run
+streamlit run app.py
+
+```
 ## Configuration
 
 Edit `config.yaml` to configure your data source and metadata column names:
