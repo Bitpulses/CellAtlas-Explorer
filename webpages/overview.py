@@ -124,7 +124,7 @@ def render():
 
         fig.update_traces(
             texttemplate="%{text:.2f}%",
-            textposition="inside",
+            textposition="auto",
             textfont=dict(size=16),
             marker_cornerradius=15
         )
