@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from utils.load_data import get_adata
 import plotly.express as px
 import pandas as pd
-
+from config.loader import get_config
 
 
 def render():
@@ -22,6 +22,16 @@ def render():
         return
 
     c1, c2 = st.columns([1, 3])
+    
+    dataconfig = get_config()
+    celltype_col = dataconfig.get("metadata_columns", {}).get("celltype_column_name","celltype")
+    options_col = adata.obs.select_dtypes(include=['category','object']).columns
+
+    if celltype_col in options_col:
+        default_col_index = options_col.get_loc(celltype_col)
+    else:
+        default_col_index = 0
+                
 
     with c1:
         # =========================
@@ -42,7 +52,7 @@ def render():
             #st.session_state["deg_results"] = None
 
     
-        groupby = st.selectbox("Group by", adata.obs.select_dtypes(include=['category','object']).columns, on_change=reset_status)
+        groupby = st.selectbox("Group by", options_col, index = default_col_index, on_change=reset_status)
         method = st.selectbox("Statistical Test Method", ["wilcoxon", "t-test", "logreg",'t-test_overestim_var'],index =0, on_change=reset_status)
         corr_method = st.selectbox("P-Value Correction Method",['benjamini-hochberg', 'bonferroni'],index=0,on_change=reset_status)
         #pts = st.selectbox("Calculate Expression Fractions?", [True, False],index=0, on_change=reset_status)
