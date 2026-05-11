@@ -1,3 +1,4 @@
+from altair import sample
 import streamlit as st
 import pandas as pd
 from utils.load_data import get_adata
@@ -124,7 +125,8 @@ def render():
         fig.update_traces(
             texttemplate="%{text:.2f}%",
             textposition="inside",
-            textfont=dict(size=16)
+            textfont=dict(size=16),
+            marker_cornerradius=15
         )
 
         fig.update_layout(
@@ -171,8 +173,8 @@ def render():
     else:                 n_cols = 1
     # Displayed metrics: default + dynamic
     metrics = [
-        ("n_genes_by_counts", "Genes per Cell", True),
-        ("total_counts",      "Total Counts",     True),
+        ("n_genes_by_counts", "Genes per Cell", False),
+        ("total_counts",      "Total Counts",     False),
         ("pct_counts_mt",     "Mitochondrial %", False),
         ("pct_counts_hb",   "Hemoglobin %",      False),
     ]
