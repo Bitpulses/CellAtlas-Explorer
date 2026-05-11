@@ -8,8 +8,9 @@ import scanpy as sc
 import scanpy.external as sce
 
 from utils.render_plotly import render_plotly
-from config.data_config import dataconfig
-
+#from config.data_config import dataconfig
+from config.loader import get_config
+dataconfig = get_config()
 
 # =========================
 # Init

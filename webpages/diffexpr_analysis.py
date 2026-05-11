@@ -85,7 +85,10 @@ def render():
                 st.session_state["deg_done"] = True
                 st.session_state['has_run'] = True
                 st.session_state["deg_params"] = (group1, group2)
-                st.session_state["success_info"] = f"✅ DEG analysis completed for '{", ".join(group1) if isinstance(group1, list) else group1}' vs '{group2}'!"
+                
+                group1_str = ", ".join(group1) if isinstance(group1, list) else group1
+                
+                st.session_state["success_info"] = f"✅ DEG analysis completed for '{group1_str}' vs '{group2}'!"
 
         if st.session_state.get("deg_done",False):
             st.success(st.session_state.get("success_info",""))
@@ -272,7 +275,7 @@ def render():
             genes_plot_type = st.selectbox("Gene Plot Type", ['Dotplot','Heatmap'], index=0)
         with g_col2:
             columns_list = adata.obs.select_dtypes(include=['category','object']).columns
-            group_by = st.selectbox("Group By", options=columns_list, index=0)
+            group_by = st.selectbox("Group By", options=columns_list, index=0,key="g_col2_groupby")
         with g_col3:
             top_n_per_group = st.number_input("Top Genes Number",min_value=0,max_value=30,value=5,step=1)
         with g_col4:
