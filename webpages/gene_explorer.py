@@ -82,7 +82,7 @@ def render():
                 with c1: group = st.selectbox("Group By", options_col, index = default_col_index)
                 with c2: cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "plasma", "RdYlBu_r"], index=0)
                 with c3: palette = st.selectbox("Label Palette", ["Set1", "Set2", "Set3", "tab10", "tab20", "Accent", "Dark2", "Paired", "Pastel1"], index=0)
-                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0)
+                with c4: is_rasterized = st.selectbox("Rasterized",['True','False'],index=0);standard_scale = st.selectbox("standard_scale",['None','var','obs'], index=0)
                 ncols = 1
 
             elif plot_type == 'Heatmap':
@@ -136,7 +136,7 @@ def render():
                     for j in range(n_key, len(axes_flat)): fig.delaxes(axes_flat[j])
 
                 elif plot_type == 'Dotplot':
-                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group,use_raw = False, show=False, color_map=cmap,rasterized=is_rasterized)
+                    sc.pl.dotplot(adata, var_names=valid_genes, groupby=group,use_raw = False, show=False, color_map=cmap,rasterized=is_rasterized, standard_scale=standard_scale)
                     fig = plt.gcf()
 
                 elif plot_type == 'Heatmap':
