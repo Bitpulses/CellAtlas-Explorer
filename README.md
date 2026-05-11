@@ -35,14 +35,12 @@ streamlit run app.py
 
 ```bash
 # 1. create env
-conda create -n cellatlas_explorer
+conda create -n cellatlas_explorer python=3.10
 conda activate cellatlas_explorer
-
-conda install python=3.14
 
 # install packages
 conda install streamlit scanpy plotly adjustText
-pip install setuptools==81.0
+
 pip install gseapy 
 
 
