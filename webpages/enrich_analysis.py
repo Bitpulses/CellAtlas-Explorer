@@ -2,18 +2,15 @@
 import copy
 
 from matplotlib.pyplot import viridis
-from scipy.optimize import golden
 import streamlit as st
 import pandas as pd
-import numpy as np
 from tools.function_analysis import enrich_analysis
 import gseapy as gp
 import matplotlib.pyplot as plt
 
 from utils.render2svg import render_matplotlib_fig_to_svg
 
-from msigdb_sets.msigdb_sets import msigdb_genesets
-        
+from msigdb_sets.msigdb_sets import msigdb_genesets 
 
 
 def render():
@@ -102,8 +99,6 @@ def render():
                             "Adjusted P-value": st.column_config.NumberColumn(format="%.2e")
                             })
 
-            
-
             st.markdown("#### Enrichment plot")
 
             fig, ax = plt.subplots(figsize=(3, 10))
@@ -138,7 +133,49 @@ def render():
                     "Gene Set",
                     msigdb_genesets[organism], 
                     index=default_index)
+            with fe_f4:
+                prerank_by = st.selectbox("Prerank By",['scores','logfoldchanges'],index=0,key="fe_f4_prerank_by")
 
+            @st.cache_data(max_entries=2)
+            def preank_data(dataframe, prerank_by):
+                df_sort = dataframe.dropna(subset=[prerank_by]).sort_values(by=prerank_by, ascending=False)
+                return df_sort[['names', prerank_by]]
+                
+
+            from tools.function_analysis import gsea_analysis
+
+            rnk = preank_data(dataframe=df, prerank_by=prerank_by)
+            pre_res = gsea_analysis(rnk, org=organism.lower(), gene_set=msigdb_genesets[organism][gene_set])
+            
+            pre_res_df = pd.DataFrame(pre_res.res2d)
+            
+            pre_res_df['ONTOLOGY'] = pre_res_df['Term'].str.split('_').str[0]
+            pre_res_df['Term_Names'] = pre_res_df['Term'].str.split('_', n=1).str[1].str.replace('_', ' ').str.lower().str.capitalize()
+            pre_res_df.insert(loc=1, column='ONTOLOGY', value=pre_res_df.pop('ONTOLOGY'))
+            pre_res_df.insert(loc=3, column='Term_Names', value=pre_res_df.pop('Term_Names'))
+            
+
+            st.dataframe(pre_res_df)
+
+            from gseapy import dotplot
+
+            fig, ax = plt.subplots(figsize=(3, 10))
+
+            gp.dotplot(
+                pre_res_df,
+                x = 'NES',
+                y = 'Term_Names',
+                column="FDR q-val",
+                title=f"{comparison}: {gene_set} GSEA",
+                cmap="viridis",
+                size=6, # adjust dot size
+                ax=ax,
+                figsize=(4,5), cutoff=0.25, show_ring=False)
+            plt.grid(False)
+
+            svg_fig = render_matplotlib_fig_to_svg(fig)
+            st.image(svg_fig) 
+            plt.close(fig)
 
         with st.expander("Background Information"):
             from docs.enrichr_doc import enrichr_documents
