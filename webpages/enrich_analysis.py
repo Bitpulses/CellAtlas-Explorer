@@ -164,18 +164,64 @@ def render():
             gp.dotplot(
                 pre_res_df,
                 x = 'NES',
-                y = 'Term_Names',
+                y = 'Term',
                 column="FDR q-val",
                 title=f"{comparison}: {gene_set} GSEA",
                 cmap="viridis",
                 size=6, # adjust dot size
                 ax=ax,
+                top_term=30,
                 figsize=(4,5), cutoff=0.25, show_ring=False)
             plt.grid(False)
 
             svg_fig = render_matplotlib_fig_to_svg(fig)
             st.image(svg_fig) 
             plt.close(fig)
+
+            # Convert results to DataFrame and sort by FDR q-val (ascending)
+            pre_res_df_sort = pre_res_df.sort_values(by="FDR q-val", ascending=True, inplace=False)
+            
+            # Extract Top 10 Terms
+            top10_terms = pre_res_df_sort.Term.head(10).tolist()
+            
+            # Check if any results pass a basic significance threshold (optional but recommended)
+            # For example, filtering for FDR < 0.25
+            significant_results = pre_res_df_sort[pre_res_df_sort["FDR q-val"] < 0.25]
+            
+            if not top10_terms:
+                st.info("No enrichment results found for the selected dataset.")
+            elif significant_results.empty:
+                st.warning("No significantly enriched pathways found (all FDR q-val > 0.25).")
+            else:
+                st.write(f"### GSEA Enrichment Plots (Top {len(top10_terms)} Terms by FDR)")
+                
+                # 4. Use Streamlit columns for a clean 5x2 responsive grid
+                cols = st.columns(5)
+                
+                for i, term in enumerate(top10_terms):
+                    with cols[i % 5]:
+                        # Create the plot for a single term
+                        fig = pre_res.plot(terms=term, figsize=(4, 5))
+                        
+                        # Ensure the layout is tight to prevent label clipping
+                        fig.tight_layout()
+                        
+                        # Convert to SVG for high-quality rendering
+                        svg_fig = render_matplotlib_fig_to_svg(fig)
+                        
+                        # Display in Streamlit
+                        st.image(svg_fig, use_container_width=True, caption=f"Pathway: {term}")
+                        
+                        # Close the figure to free up server memory
+                        plt.close(fig)
+                
+                
+            # terms = pre_res_df.Term
+            # fig = pre_res.plot(terms=terms[1],figsize=(4,5))
+            # svg_fig = render_matplotlib_fig_to_svg(fig)
+            # st.image(svg_fig, use_container_width=False)
+            # plt.close(fig)
+
 
         with st.expander("Background Information"):
             from docs.enrichr_doc import enrichr_documents
