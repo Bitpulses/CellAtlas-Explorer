@@ -22,7 +22,7 @@ if "initialized" not in st.session_state:
 # =============================================================================
 st.set_page_config(
     page_title="CellAtlas Explorer",
-    page_icon="🔍",
+    page_icon="🧬",
     layout="wide"
 )
 
