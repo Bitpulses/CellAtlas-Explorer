@@ -1,4 +1,20 @@
+###################################################################################################################################################
+#  ██████╗███████╗██╗     ██╗      █████╗ ████████╗██╗      █████╗ ███████╗    ███████╗██╗  ██╗██████╗ ██╗     ██████╗ ██████╗ ███████╗██████╗    #
+# ██╔════╝██╔════╝██║     ██║     ██╔══██╗╚══██╔══╝██║     ██╔══██╗██╔════╝    ██╔════╝╚██╗██╔╝██╔══██╗██║     ██╔═══██╗██╔══██╗██╔════╝██╔══██╗  #
+# ██║     █████╗  ██║     ██║     ███████║   ██║   ██║     ███████║███████╗    █████╗   ╚███╔╝ ██████╔╝██║     ██║   ██║██████╔╝█████╗  ██████╔╝  #
+# ██║     ██╔══╝  ██║     ██║     ██╔══██║   ██║   ██║     ██╔══██║╚════██║    ██╔══╝   ██╔██╗ ██╔═══╝ ██║     ██║   ██║██╔══██╗██╔══╝  ██╔══██╗  #
+# ╚██████╗███████╗███████╗███████╗██║  ██║   ██║   ███████╗██║  ██║███████║    ███████╗██╔╝ ██╗██║     ███████╗╚██████╔╝██║  ██║███████╗██║  ██║  #
+#  ╚═════╝╚══════╝╚══════╝╚══════╝╚═╝  ╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝╚══════╝    ╚══════╝╚═╝  ╚═╝╚═╝     ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝  #
+###################################################################################################################################################
+
 import streamlit as st
+
+# =============================================================================
+# INITIALIZE SESSION STATE
+# This must be done before the loader logic to track if it's the first run.
+# =============================================================================
+if "initialized" not in st.session_state:
+    st.session_state.initialized = False
 
 # =============================================================================
 # PAGE CONFIGURATION
@@ -16,56 +32,56 @@ st.set_page_config(
 # initializes heavy data modules and renders tabs.
 # =============================================================================
 loading_placeholder = st.empty()
+if not st.session_state.initialized:
+    with loading_placeholder.container():
+        st.markdown("""
+            <style>
+            /* Full-screen overlay to hide the "white screen" during startup */
+            #custom-loader-container {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background-color: white;
+                z-index: 999999;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            /* Spinner CSS animation */
+            .loader-spinner {
+                border: 8px solid #f3f3f3;
+                border-top: 8px solid #3c7cc5;
+                border-radius: 50%;
+                width: 70px;
+                height: 70px;
+                animation: spin-animation 1s linear infinite;
+            }
+            
+            @keyframes spin-animation {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
 
-with loading_placeholder.container():
-    st.markdown("""
-        <style>
-        /* Full-screen overlay to hide the "white screen" during startup */
-        #custom-loader-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background-color: white;
-            z-index: 999999;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        /* Spinner CSS animation */
-        .loader-spinner {
-            border: 8px solid #f3f3f3;
-            border-top: 8px solid #3c7cc5;
-            border-radius: 50%;
-            width: 70px;
-            height: 70px;
-            animation: spin-animation 1s linear infinite;
-        }
-        
-        @keyframes spin-animation {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .loader-text {
-            font-family: "Source Sans Pro", sans-serif;
-            color: #333;
-            margin-top: 25px;
-            text-align: center;
-        }
-        </style>
-        
-        <div id="custom-loader-container">
-            <div class="loader-spinner"></div>
-            <div class="loader-text">
-                <h2 style="margin-bottom: 10px;">🧬 CellAtlas Explorer</h2>
-                <p style="color: #666; font-size: 1.2rem;">System initializing, loading data analysis engine...</p>
+            .loader-text {
+                font-family: "Source Sans Pro", sans-serif;
+                color: #333;
+                margin-top: 25px;
+                text-align: center;
+            }
+            </style>
+            
+            <div id="custom-loader-container">
+                <div class="loader-spinner"></div>
+                <div class="loader-text">
+                    <h2 style="margin-bottom: 10px;">🧬 CellAtlas Explorer</h2>
+                    <p style="color: #666; font-size: 1.2rem;">System initializing, loading data analysis engine...</p>
+                </div>
             </div>
-        </div>
-    """, unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
 
 # =============================================================================
 # GLOBAL CSS STYLING
@@ -158,7 +174,11 @@ def main():
     # POST-INITIALIZATION
     # Once all tabs are rendered, clear the loading placeholder to reveal the UI.
     # =========================================================================
-    loading_placeholder.empty()
+    if not st.session_state.initialized:
+        # Clear the placeholder
+        loading_placeholder.empty()
+        # Set the flag to True so this doesn't run again on widget interactions
+        st.session_state.initialized = True
 
 if __name__ == "__main__":
     main()
