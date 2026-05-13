@@ -1,6 +1,21 @@
 [theme]
 base="light"
-primaryColor="#3c7cc5ff"
+primaryColor="#3c7cc5"
 backgroundColor="#FFFFFF"
 secondaryBackgroundColor="#F5F5F5"
 textColor="#333333"
+
+[server]
+port = 56202
+headless = true
+runOnSave = false
+fileWatcherType = "none"
+showEmailPrompt = false
+
+[global]
+developmentMode = false
+
+[client]
+showErrorDetails = "full"
+toolbarMode = "minimal"
+showSidebarNavigation = false
