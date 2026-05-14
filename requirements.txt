@@ -1,0 +1,13 @@
+streamlit
+pandas
+numpy
+plotly
+scanpy
+matplotlib
+gseapy
+scipy
+networkx
+altair
+adjustText
+PyYAML
+markdown
