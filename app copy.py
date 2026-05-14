@@ -1,94 +1,144 @@
+###################################################################################################################################################
+#  ██████╗███████╗██╗     ██╗      █████╗ ████████╗██╗      █████╗ ███████╗    ███████╗██╗  ██╗██████╗ ██╗     ██████╗ ██████╗ ███████╗██████╗    #
+# ██╔════╝██╔════╝██║     ██║     ██╔══██╗╚══██╔══╝██║     ██╔══██╗██╔════╝    ██╔════╝╚██╗██╔╝██╔══██╗██║     ██╔═══██╗██╔══██╗██╔════╝██╔══██╗  #
+# ██║     █████╗  ██║     ██║     ███████║   ██║   ██║     ███████║███████╗    █████╗   ╚███╔╝ ██████╔╝██║     ██║   ██║██████╔╝█████╗  ██████╔╝  #
+# ██║     ██╔══╝  ██║     ██║     ██╔══██║   ██║   ██║     ██╔══██║╚════██║    ██╔══╝   ██╔██╗ ██╔═══╝ ██║     ██║   ██║██╔══██╗██╔══╝  ██╔══██╗  #
+# ╚██████╗███████╗███████╗███████╗██║  ██║   ██║   ███████╗██║  ██║███████║    ███████╗██╔╝ ██╗██║     ███████╗╚██████╔╝██║  ██║███████╗██║  ██║  #
+#  ╚═════╝╚══════╝╚══════╝╚══════╝╚═╝  ╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝╚══════╝    ╚══════╝╚═╝  ╚═╝╚═╝     ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝  #
+###################################################################################################################################################
+
 import streamlit as st
-from webpages.overview import render as render_overview
-from webpages.data_process import render as render_data_process
-from webpages.cell_browser import render as render_cell_browser
-from webpages.gene_explorer import render as render_gene_explorer
-from webpages.diffexpr_analysis import render as render_diffexpr_analysis
-from webpages.enrich_analysis import render as render_enrich_analysis
-from webpages.download import render as render_download
-from webpages.about import render as render_about
 
+# =============================================================================
+# INITIALIZE SESSION STATE
+# This must be done before the loader logic to track if it's the first run.
+# =============================================================================
+if "initialized" not in st.session_state:
+    st.session_state.initialized = False
 
+# =============================================================================
+# PAGE CONFIGURATION
+# Must be the first Streamlit command in the script
+# =============================================================================
 st.set_page_config(
     page_title="CellAtlas Explorer",
-    page_icon="🔍",
+    page_icon="🧬",
     layout="wide"
 )
 
+# =============================================================================
+# INITIAL LOADING MASK
+# This placeholder displays a full-screen animation while the backend 
+# initializes heavy data modules and renders tabs.
+# =============================================================================
+loading_placeholder = st.empty()
+if not st.session_state.initialized:
+    with loading_placeholder.container():
+        st.markdown("""
+            <style>
+            /* Full-screen overlay to hide the "white screen" during startup */
+            #custom-loader-container {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background-color: white;
+                z-index: 999999;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            /* Spinner CSS animation */
+            .loader-spinner {
+                border: 8px solid #f3f3f3;
+                border-top: 8px solid #3c7cc5;
+                border-radius: 50%;
+                width: 70px;
+                height: 70px;
+                animation: spin-animation 1s linear infinite;
+            }
+            
+            @keyframes spin-animation {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+
+            .loader-text {
+                font-family: "Source Sans Pro", sans-serif;
+                color: #333;
+                margin-top: 25px;
+                text-align: center;
+            }
+            </style>
+            
+            <div id="custom-loader-container">
+                <div class="loader-spinner"></div>
+                <div class="loader-text">
+                    <h2 style="margin-bottom: 10px;">🧬 CellAtlas Explorer</h2>
+                    <p style="color: #666; font-size: 1.2rem;">System initializing, loading data analysis engine...</p>
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+# =============================================================================
+# GLOBAL CSS STYLING
+# Customizes Streamlit's default UI components and tab appearance.
+# =============================================================================
 st.markdown("""
     <style>
-    /* =====================================================================
-       GLOBAL UI CLEANUP
-       Hide default Streamlit elements to create a cleaner, more professional
-       application interface.
-       ===================================================================== */
+    /* Hide default Streamlit header, menu, and footer */
+    header[data-testid="stHeader"] { display: none !important; }
+    #MainMenu { visibility: hidden; }
+    footer { visibility: hidden; }
     
-    /* Hide the top Streamlit header bar (contains the app title and hamburger menu) */
-    header[data-testid="stHeader"] { 
-        display: none !important; 
-    }
-    
-    /* Hide the main Streamlit hamburger menu (top-right corner) */
-    #MainMenu {
-        visibility: hidden;
-    }
-    
-    /* Hide the Streamlit footer (contains "Made with Streamlit" and links) */
-    footer {
-        visibility: hidden;
-    }
-    
-    /* Remove default top padding from the main content block container */
-    .block-container {
-        padding-top: 0rem !important;
-    }
-    
-    /* Remove default top padding from the app view container */
-    div[data-testid="stAppViewContainer"] {
-        padding-top: 0rem !important;
-    }
+    /* Optimize spacing for a cleaner look */
+    .block-container { padding-top: 0.5rem !important; }
+    div[data-testid="stAppViewContainer"] { padding-top: 0rem !important; }
 
-
-    /* =====================================================================
-       TAB COMPONENT STYLING
-       Customize the appearance of Streamlit tabs (st.tabs) to improve
-       readability and visual hierarchy.
-       ===================================================================== */
-    
-    /* ---------------------------------------------------------------------
-       Tab Label Font Styling
-       Target the text paragraph inside each tab button to increase font size
-       and weight for better visibility.
-       Note: Streamlit renders tab labels as markdown text inside <p> tags.
-       --------------------------------------------------------------------- */
+    /* Custom styling for Tab labels */
     button[data-baseweb="tab"] > div[data-testid="stMarkdownContainer"] > p {
-        font-size: 20px;        /* Increase tab label font size (default is ~14px) */
-        font-weight: 600;       /* Semi-bold weight for stronger visual emphasis */
+        font-size: 20px;
+        font-weight: 600;
     }
-    
-    /* ---------------------------------------------------------------------
-       Tab Button Dimension Adjustments
-       Increase button height and vertical padding to accommodate the larger
-       font size and create a more balanced, clickable target area.
-       --------------------------------------------------------------------- */
     button[data-baseweb="tab"] {
-        height: 50px;           /* Set fixed height for tab buttons */
-        padding-top: 10px;      /* Add top padding inside tab button */
-        padding-bottom: 10px;   /* Add bottom padding inside tab button */
+        height: 50px;
+        padding-top: 10px;
+        padding-bottom: 10px;
     }
-    
-    /* ---------------------------------------------------------------------
-       Tab List Layout Spacing
-       Increase the gap between individual tab buttons for better separation
-       and a less crowded appearance.
-       --------------------------------------------------------------------- */
+    /* Add spacing between individual tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 20px;              /* Horizontal spacing between tab buttons */
+        gap: 20px;
     }
-    
     </style>
 """, unsafe_allow_html=True)
 
+
+# =============================================================================
+# HEAVY IMPORTS (The "Silence" Period happens here)
+# Since the loader is already "sent" to the browser, the user sees the spinner
+# while Python is busy importing these modules.
+# =============================================================================
+try:
+    from webpages.overview import render as render_overview
+    from webpages.data_process import render as render_data_process
+    from webpages.cell_browser import render as render_cell_browser
+    from webpages.gene_explorer import render as render_gene_explorer
+    from webpages.diffexpr_analysis import render as render_diffexpr_analysis
+    from webpages.enrich_analysis import render as render_enrich_analysis
+    from webpages.download import render as render_download
+    from webpages.about import render as render_about
+except Exception as e:
+    st.error("Engine Import Failed. Please check environment dependencies.")
+    st.stop()
+
+
+# =============================================================================
+# PAGE ROUTING CONFIGURATION
+# Maps tab titles to their respective render functions.
+# =============================================================================
 PAGE_CONFIG = {
     "Data Overview": render_overview,
     "Data Process": render_data_process,
@@ -101,15 +151,34 @@ PAGE_CONFIG = {
 }
 
 def main():
-
+    """
+    Main application entry point.
+    Initializes tabs and renders content sequentially.
+    """
+    
+    # Initialize the tab components based on keys in PAGE_CONFIG
     tabs = st.tabs(list(PAGE_CONFIG.keys()))
 
+    # Iterate through tabs and execute the corresponding render function
     for idx, page_name in enumerate(PAGE_CONFIG.keys()):
         with tabs[idx]:
             try:
+                # Heavy computation happens here; the loading mask remains
+                # visible until the loop finishes.
                 PAGE_CONFIG[page_name]()
             except Exception as e:
-                st.error(f"⚠️ Page '{page_name}' Some Error!")
+                st.error(f"⚠️ Error loading page: '{page_name}'")
                 st.exception(e)
+
+    # =========================================================================
+    # POST-INITIALIZATION
+    # Once all tabs are rendered, clear the loading placeholder to reveal the UI.
+    # =========================================================================
+    if not st.session_state.initialized:
+        # Clear the placeholder
+        loading_placeholder.empty()
+        # Set the flag to True so this doesn't run again on widget interactions
+        st.session_state.initialized = True
+
 if __name__ == "__main__":
     main()
