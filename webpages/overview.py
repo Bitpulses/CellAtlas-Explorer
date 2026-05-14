@@ -211,11 +211,15 @@ def render():
             "Select First Column:",
             adata.obs.select_dtypes(include=['category','object']).columns,
             key="col_a")
+        color_map = get_categorical_color_map(
+            adata.obs[selected_a].astype(str).unique()
+            )
         
         selected_b = st.selectbox(
             "Select Second Column (Crosstab):",
             ["None"] + list(adata.obs.select_dtypes(include=['category','object']).columns),
             key="col_b")
+
 
         
         if selected_b == "None":
@@ -238,7 +242,7 @@ def render():
             # Render Bar Chart
             fig = px.bar(
                 counts, x=selected_a, y="count", text="count", color=selected_a,
-                color_discrete_sequence=px.colors.qualitative.Light24
+                color_discrete_map=color_map
             )
             fig.update_traces(marker=dict(line=dict(color="black", width=1)), textposition="outside")
             fig.update_layout(

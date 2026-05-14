@@ -7,6 +7,7 @@ from utils.load_data import get_adata
 from utils.render_plotly import render_plotly
 from config.loader import get_config
 import pandas as pd
+from utils.colors import get_categorical_color_map
 
 
 dataconfig = get_config()
@@ -79,8 +80,19 @@ def render():
             # Filter DataFrame to include only selected groups
             df_plot = df[df[split_by].isin(selected_groups)].copy()
             
+            color_map = get_categorical_color_map(
+                adata.obs[color_col].astype(str).unique()
+                )
+            
+            
             # 3. Core Plotting Logic
-            fig = px.scatter(df_plot,x="UMAP1",y="UMAP2",color=color_col,facet_col=split_by,
+            fig = px.scatter(
+                df_plot,
+                x="UMAP1",
+                y="UMAP2",
+                color=color_col,
+                color_discrete_map=color_map,
+                facet_col=split_by,
                 facet_col_wrap=3,
                 render_mode="svg",
                 category_orders={
@@ -152,8 +164,19 @@ def render():
         cell_counts["fraction"] = cell_counts["count"].transform(lambda x: x / x.sum())
 
         st.dataframe(cell_counts, use_container_width=True)
+
+        color_map = get_categorical_color_map(
+            adata.obs[bar_data_col].astype(str).unique()
+            )
+            
     with col2:
-        fig_bar = px.bar(cell_counts, x=bar_data_col, y="count", color=bar_data_col,text="count")
+        fig_bar = px.bar(
+            cell_counts, 
+            x=bar_data_col, 
+            y="count", 
+            color=bar_data_col,
+            color_discrete_map=color_map,
+            text="count")
         fig_bar.update_traces(marker=dict(line=dict(color="black", width=1)), textposition="outside")
         fig_bar.update_layout(height=450,xaxis_tickangle=-45, xaxis_title_font=dict(size=16),yaxis_title_font=dict(size=16),
                           legend_title_font=dict(size=16),font=dict(family="Arial", size=16))
@@ -185,6 +208,10 @@ def render():
                 remaining_cols,
                 index=default_idx)
             
+        color_map = get_categorical_color_map(
+            adata.obs[second_group_col].astype(str).unique()
+            )
+        
         with sub_col3:
             mode = st.selectbox("Mode", ['Count', 'Fraction',"Sankey"], index=1)
             
@@ -250,6 +277,8 @@ def render():
                 x=first_group_col,
                 y=y_val,
                 color=second_group_col,
+                color_discrete_map=color_map
+
                 #color_discrete_sequence=px.colors.qualitative.Dark24
             )
 
