@@ -11,7 +11,7 @@ ISSUE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 # Security limits
 MAX_TEXT_LENGTH = 1000       # max characters per input
 MAX_FOLLOWUPS = 10          # max follow-ups per issue
-MAX_ISSUES = 5 30          # max total issues
+MAX_ISSUES = 30          # max total issues
 
 
 def _md_to_html(text):
@@ -215,13 +215,29 @@ def render():
     # =========================================================
     # Overview
     # =========================================================
-    st.markdown("""
-    **CellAtlas Explorer** is an interactive web application for single-cell RNA-seq data analysis
-    and visualization. Built on top of [Scanpy](https://scanpy.readthedocs.io/) and
-    [Streamlit](https://streamlit.io/), it provides a no-code interface for the full
-    scRNA-seq analysis workflow — from raw count QC to functional enrichment — all within
-    a single browser tab.
-    """)
+    st.markdown("""   
+                **CellAtlas Explorer** is a comprehensive and interactive web platform designed for scalable single-cell RNA sequencing (scRNA-seq) data analysis, visualization, and biological interpretation.
+                Built on top of [Scanpy](https://scanpy.readthedocs.io/) and [Streamlit](https://streamlit.io/), the platform provides a modern no-code analytical environment that enables researchers to perform 
+                end-to-end single-cell analysis workflows directly from the browser without requiring extensive programming expertise.
+                
+                The application integrates core components of the standard scRNA-seq pipeline into a unified and user-friendly interface, allowing users to seamlessly move from raw data exploration to downstream 
+                biological discovery within a single workspace. Supported workflows include quality control (QC), normalization, highly variable gene (HVG) selection, dimensionality reduction, batch correction, 
+                neighborhood graph construction, clustering, cell type annotation, differential expression analysis, trajectory-aware visualization, and functional enrichment analysis.
+                
+                CellAtlas Explorer is specifically designed to simplify exploratory data analysis while maintaining compatibility with state-of-the-art single-cell methodologies. 
+                The platform supports native AnnData (`.h5ad`) data structures and integrates efficiently with modern Python-based single-cell ecosystems, enabling scalable analysis of large atlas-level datasets 
+                containing hundreds of thousands to millions of cells.
+                
+                Key visualization modules include:
+
+                * Interactive UMAP and PCA embeddings
+                * Marker gene exploration and expression overlays
+                * Cluster-specific differential expression analysis
+                * Metadata-driven cell stratification
+                * Cell composition analysis across samples or conditions
+                * Gene signature and pathway activity visualization
+                * Functional enrichment and biological interpretation tools
+                """)
 
     st.divider()
 
@@ -318,7 +334,7 @@ def render():
     ```
 
     #### 3. Process your data
-    - Go to the **Data Process** tab and run each pipeline step in order.
+    - Go to the **Data Process** tab and run each pipeline step in order (*In most cases, you only need to run the normalization step.*).
     - The processed data is automatically shared with all downstream tabs via session state.
 
     #### 4. Explore
