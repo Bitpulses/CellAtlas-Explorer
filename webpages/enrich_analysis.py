@@ -226,3 +226,6 @@ def render():
         with st.expander("Background Information"):
             from docs.enrichr_doc import enrichr_documents
             enrichr_documents()
+
+    else:
+        st.info("💡 Please Run the Differential Analysis!.")
