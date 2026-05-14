@@ -10,4 +10,3 @@ networkx
 altair
 adjustText
 PyYAML
-markdown
