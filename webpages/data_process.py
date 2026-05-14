@@ -1,21 +1,13 @@
 """Data Process Page"""
 
 import streamlit as st
-from utils.load_data import get_adata
-import pandas as pd
-import plotly.express as px
-import scanpy as sc
-import scanpy.external as sce
-
-from utils.render_plotly import render_plotly
-#from config.data_config import dataconfig
-from config.loader import get_config
-dataconfig = get_config()
 
 # =========================
 # Init
 # =========================
 def init():
+    from utils.load_data import get_adata
+
     if "adata_proc" not in st.session_state:
         st.session_state.adata_proc = get_adata().copy()
 
@@ -54,6 +46,16 @@ def step_button(label, key, enabled=True):
 # Main
 # =========================
 def render():
+    import pandas as pd
+    import plotly.express as px
+    import scanpy as sc
+    import scanpy.external as sce
+
+    from utils.render_plotly import render_plotly
+    #from config.data_config import dataconfig
+    from config.loader import get_config
+    dataconfig = get_config()
+
 
     st.markdown("## ⚙️ Data Processing Pipeline")
 

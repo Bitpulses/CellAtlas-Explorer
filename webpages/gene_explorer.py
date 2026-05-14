@@ -1,27 +1,24 @@
-from email.policy import default
-
-import scanpy as sc
-import streamlit as st
-from config import data_config
-from utils.load_data import get_adata
-import streamlit as st
-import scanpy as sc
-import matplotlib.pyplot as plt
-from matplotlib.ticker import FixedLocator
-import matplotlib.colors as mcolors
-import io
-import re
-
-from config.loader import get_config
-
-from utils.render2svg import render_matplotlib_fig_to_svg
-
+# gene expression pages
 
 def render():
+    import streamlit as st
+
+    from utils.load_data import get_adata
+    import scanpy as sc
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator
+    import matplotlib.colors as mcolors
+    import io
+    import re
+
+    from config.loader import get_config
+
+    from utils.render2svg import render_matplotlib_fig_to_svg
+
     st.markdown("## 🧫 Gene Analysis Dashboard")
     adata = st.session_state.get("adata_proc", get_adata())
 
-    # 🔹 布局
+    # Layout
     options_col, plot_col = st.columns([1, 4])
 
     with options_col:

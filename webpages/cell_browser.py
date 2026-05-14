@@ -1,18 +1,16 @@
 """Cell Analysis page module"""
 
-import streamlit as st
-import plotly.express as px
-import plotly.graph_objects as go
-from utils.load_data import get_adata
-from utils.render_plotly import render_plotly
-from config.loader import get_config
-import pandas as pd
-from utils.colors import get_categorical_color_map
-
-
-dataconfig = get_config()
-
 def render():
+    import streamlit as st
+    import plotly.express as px
+    import plotly.graph_objects as go
+    from utils.load_data import get_adata
+    from utils.render_plotly import render_plotly
+    from config.loader import get_config
+    import pandas as pd
+    from utils.colors import get_categorical_color_map
+
+    dataconfig = get_config()
 
     st.markdown("## 🧫 Cell Analysis")
 

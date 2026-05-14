@@ -1,9 +1,10 @@
-import numpy as np
-import matplotlib.pyplot as plt
-import pandas as pd
-from adjustText import adjust_text
-
+# vis module
 def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05):
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    from adjustText import adjust_text
+
     df["neg_log10p"] = -np.log10(df["pvals_adj"] + 1e-300)
 
     comps = df["comparison"].unique()
@@ -66,6 +67,11 @@ def plot_volcano(df, logfc_cutoff=0.58, padj_cutoff=0.05):
 
 
 def plot_diffpct(df, logfc_cutoff=0.58, padj_cutoff=0.05,colormap="viridis"):
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    from adjustText import adjust_text
+    
     df = df.copy()
     df["neg_log10p"] = -np.log10(df["pvals_adj"] + 1e-300)
 

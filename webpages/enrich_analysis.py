@@ -1,19 +1,17 @@
-"""Spatial page module"""
-import copy
-
-from matplotlib.pyplot import viridis
-import streamlit as st
-import pandas as pd
-from tools.function_analysis import enrich_analysis
-import gseapy as gp
-import matplotlib.pyplot as plt
-
-from utils.render2svg import render_matplotlib_fig_to_svg
-
-from msigdb_sets.msigdb_sets import msigdb_genesets 
-
+"""Enrich analysis page module"""
 
 def render():
+
+    import streamlit as st
+    import pandas as pd
+    from tools.function_analysis import enrich_analysis
+    import gseapy as gp
+    import matplotlib.pyplot as plt
+
+    from utils.render2svg import render_matplotlib_fig_to_svg
+
+    from msigdb_sets.msigdb_sets import msigdb_genesets 
+
     st.markdown("## 🧪  Function Enrichment")
     if st.session_state.get("has_run", False):
         df = st.session_state["deg_results"].copy()

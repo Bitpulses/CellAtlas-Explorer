@@ -1,24 +1,21 @@
-from altair import sample
-import streamlit as st
-import pandas as pd
-from utils.load_data import get_adata
-from config.data_config import dataconfig
-from plotting.violinplot import plot_qc_violin
-import pandas as pd
-import plotly.express as px
-import scanpy as sc
-from utils.render_plotly import render_plotly
-from config.loader import get_config
-
-from utils.colors import get_categorical_color_map
-
-
-
-dataconfig = get_config()
-
-adata = get_adata()
+#Overview pages
+# 
 
 def render():
+    import streamlit as st
+    from utils.load_data import get_adata
+    from plotting.violinplot import plot_qc_violin
+    import pandas as pd
+    import plotly.express as px
+    from utils.render_plotly import render_plotly
+    from config.loader import get_config
+
+    from utils.colors import get_categorical_color_map
+
+    dataconfig = get_config()
+
+    adata = get_adata()
+
     st.markdown("### 📊 Overview")
 
     st.divider()

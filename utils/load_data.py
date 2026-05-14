@@ -1,10 +1,11 @@
 import streamlit as st
-import scanpy as sc
-import numpy as np
-from config.loader import get_config
 
 @st.cache_resource(show_spinner=False)
 def get_adata():
+
+    import scanpy as sc
+    import numpy as np
+    from config.loader import get_config
 
     dataconfig = get_config()
     path = dataconfig.get("data", {}).get("adata_data_path","data/pancreas_day15.h5ad")

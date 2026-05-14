@@ -1,17 +1,14 @@
 """Differential Expression Page"""
-from ast import PyCF_TYPE_COMMENTS
-
-import numpy as np
-import streamlit as st
-import scanpy as sc
-import matplotlib.pyplot as plt
-from utils.load_data import get_adata
-import plotly.express as px
-import pandas as pd
-from config.loader import get_config
-
 
 def render():
+    import streamlit as st
+    import scanpy as sc
+    import numpy as np
+
+    import matplotlib.pyplot as plt
+    from utils.load_data import get_adata
+    from config.loader import get_config
+
     st.markdown("## 🧬 Differential Expression")
     st.caption("Flexible DEG analysis powered by Scanpy")
 
@@ -131,9 +128,6 @@ def render():
                 df["comparison"] = df['group'].astype(str) + " vs " + group2
             else:
                 df['comparison'] = f"{group1[0]} vs {group2}"
-
-            print(adata.uns['rank_genes_groups'].keys())
-            print(df)
 
             st.session_state["deg_results"] = df.copy()
 
