@@ -1,1 +1,1 @@
-streamlit run ./app.py
+python cellatlas_explorer_luncher.py
