@@ -1,4 +1,4 @@
-# gene expression pages
+"""Gene Search Module"""
 
 def render():
     import streamlit as st
