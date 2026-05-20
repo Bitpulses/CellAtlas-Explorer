@@ -1,6 +1,7 @@
 """Overview pages"""
+import streamlit as st
 
-
+@st.fragment
 def render():
     import streamlit as st
     from utils.load_data import get_adata
