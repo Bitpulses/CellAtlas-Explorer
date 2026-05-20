@@ -2,6 +2,7 @@
 import streamlit as st
 
 
+@st.fragment
 def render():
     st.title("📥 Download")
 

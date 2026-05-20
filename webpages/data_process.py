@@ -45,6 +45,8 @@ def step_button(label, key, enabled=True):
 # =========================
 # Main
 # =========================
+
+@st.fragment
 def render():
     import pandas as pd
     import plotly.express as px
