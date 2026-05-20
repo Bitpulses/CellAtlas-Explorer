@@ -130,7 +130,7 @@ st.markdown("""
     button[data-baseweb="tab"] > div[data-testid="stMarkdownContainer"] > p {
         font-size: 20px;
         font-weight: 600;
-        transition: font-size 0.3s ease, font-weight 0.3s ease;
+        transition: font-size 0.15s ease, font-weight 0.15s ease;
     }
 
     /* Tab Labels - Selected state: bigger & bolder */
@@ -147,17 +147,21 @@ st.markdown("""
         transition: all 0.3s ease;
     }
 
-    /*
-     * /* Bottom indicator bar smooth animation */
-     * .stTabs [data-baseweb="tab-highlight"] {
-     *     transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-     *                 width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-     * }
-     */
-
+    /* Bottom indicator bar smooth animation */
+    .stTabs [data-baseweb="tab-highlight"] {
+        height: 5px !important;
+        transition: transform 0.15s ease-out,
+                    width 0.15s ease-out,
+                    left 0.15s ease-out;
+    }
+             
     /* Add spacing between individual tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 24px;
+    }
+            
+    .stTabs [data-baseweb="tab-border"] {
+        height: 5px;
     }
     </style>
 """, unsafe_allow_html=True)
