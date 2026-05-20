@@ -1,5 +1,7 @@
 """Differential Expression Page"""
+import streamlit as st
 
+@st.fragment
 def render():
     import streamlit as st
     import scanpy as sc
@@ -96,6 +98,8 @@ def render():
                 group1_str = ", ".join(group1) if isinstance(group1, list) else group1
                 
                 st.session_state["success_info"] = f"✅ DEG analysis completed for '{group1_str}' vs '{group2}'!"
+
+                #st.rerun()
 
         if st.session_state.get("deg_done",False):
             st.success(st.session_state.get("success_info",""))
@@ -201,7 +205,7 @@ def render():
             b_col1,b_col2 = st.columns(2)
             with b_col1:
                 if df is not None:
-                    @st.cache_data(max_entries=1)
+                    @st.cache_data(max_entries=3)
                     def convert_df(df):
                         return df.to_csv(index=False).encode('utf-8-sig')
                     csv = convert_df(df)
