@@ -196,7 +196,7 @@ def _add_followup(issue_id, followup_text):
     with open(filepath, "a", encoding="utf-8") as f:
         f.write(f"\n---\n\n### 🙋 Follow-up · {time_str}\n\n{followup_text.strip()}\n")
 
-
+@st.fragment
 def render():
     st.title("❓ About CellAtlas Explorer")
 
