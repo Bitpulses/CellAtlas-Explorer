@@ -87,6 +87,34 @@ if not st.session_state.initialized:
 # GLOBAL CSS STYLING
 # Customizes Streamlit's default UI components and tab appearance.
 # =============================================================================
+# st.markdown("""
+#     <style>
+#     /* Hide default Streamlit header, menu, and footer */
+#     header[data-testid="stHeader"] { display: none !important; }
+#     #MainMenu { visibility: hidden; }
+#     footer { visibility: hidden; }
+    
+#     /* Optimize spacing for a cleaner look */
+#     .block-container { padding-top: 0.5rem !important; }
+#     div[data-testid="stAppViewContainer"] { padding-top: 0rem !important; }
+
+#     /* Custom styling for Tab labels */
+#     button[data-baseweb="tab"] > div[data-testid="stMarkdownContainer"] > p {
+#         font-size: 20px;
+#         font-weight: 600;
+#     }
+#     button[data-baseweb="tab"] {
+#         height: 50px;
+#         padding-top: 10px;
+#         padding-bottom: 10px;
+#     }
+#     /* Add spacing between individual tabs */
+#     .stTabs [data-baseweb="tab-list"] {
+#         gap: 20px;
+#     }
+#     </style>
+# """, unsafe_allow_html=True)
+
 st.markdown("""
     <style>
     /* Hide default Streamlit header, menu, and footer */
@@ -98,22 +126,42 @@ st.markdown("""
     .block-container { padding-top: 0.5rem !important; }
     div[data-testid="stAppViewContainer"] { padding-top: 0rem !important; }
 
-    /* Custom styling for Tab labels */
+    /* Tab Labels - Unselected state */
     button[data-baseweb="tab"] > div[data-testid="stMarkdownContainer"] > p {
         font-size: 20px;
         font-weight: 600;
+        transition: font-size 0.3s ease, font-weight 0.3s ease;
     }
+
+    /* Tab Labels - Selected state: bigger & bolder */
+    button[data-baseweb="tab"][aria-selected="true"] > div[data-testid="stMarkdownContainer"] > p {
+        font-size: 25px;
+        font-weight: 800;
+    }
+
+    /* Tab button body */
     button[data-baseweb="tab"] {
         height: 50px;
         padding-top: 10px;
         padding-bottom: 10px;
+        transition: all 0.3s ease;
     }
+
+    /*
+     * /* Bottom indicator bar smooth animation */
+     * .stTabs [data-baseweb="tab-highlight"] {
+     *     transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+     *                 width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+     * }
+     */
+
     /* Add spacing between individual tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 20px;
+        gap: 24px;
     }
     </style>
 """, unsafe_allow_html=True)
+
 
 
 # =============================================================================
