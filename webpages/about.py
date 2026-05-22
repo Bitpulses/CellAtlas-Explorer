@@ -209,6 +209,44 @@ def _add_followup(issue_id, followup_text):
         f.write(f"\n---\n\n### 🙋 Follow-up · {time_str}\n\n{followup_text.strip()}\n")
 
 
+@st.dialog("Confirm Submit")
+def _confirm_submit_issue(text):
+    st.markdown("Are you sure you want to submit this issue?")
+    st.markdown(
+        f"<div style='background-color:#f0f2f6; padding:10px 14px; border-radius:6px; "
+        f"font-size:14px; max-height:200px; overflow-y:auto;'>{_html.escape(text)}</div>",
+        unsafe_allow_html=True,
+    )
+    col1, col2 = st.columns([1, 1])
+    with col1:
+        if st.button("✅ Confirm", key="confirm_submit_btn", use_container_width=True):
+            _save_issue(text)
+            st.success("Issue submitted successfully!")
+            st.rerun()
+    with col2:
+        if st.button("❌ Cancel", key="cancel_submit_btn", use_container_width=True):
+            st.rerun()
+
+
+@st.dialog("Confirm Follow-up")
+def _confirm_followup(issue_id, text):
+    st.markdown("Are you sure you want to submit this follow-up?")
+    st.markdown(
+        f"<div style='background-color:#fef7e0; padding:10px 14px; border-radius:6px; "
+        f"font-size:14px; max-height:200px; overflow-y:auto;'>{_html.escape(text)}</div>",
+        unsafe_allow_html=True,
+    )
+    col1, col2 = st.columns([1, 1])
+    with col1:
+        if st.button("✅ Confirm", key=f"confirm_fu_btn_{issue_id}", use_container_width=True):
+            _add_followup(issue_id, text)
+            st.success("Follow-up added!")
+            st.rerun()
+    with col2:
+        if st.button("❌ Cancel", key=f"cancel_fu_btn_{issue_id}", use_container_width=True):
+            st.rerun()
+
+
 @st.fragment
 def render():
     st.title("❓ About CellAtlas Explorer")
@@ -427,9 +465,7 @@ def render():
                             elif len(followup_text) > MAX_TEXT_LENGTH:
                                 st.warning(f"Text too long (max {MAX_TEXT_LENGTH} characters).")
                             else:
-                                _add_followup(issue["id"], followup_text)
-                                st.success("Follow-up added!")
-                                st.rerun()
+                                _confirm_followup(issue["id"], followup_text)
     else:
         st.info("No issues submitted yet.")
 
@@ -455,6 +491,4 @@ def render():
             elif len(new_issue.strip()) > MAX_TEXT_LENGTH:
                 st.warning(f"Text too long (max {MAX_TEXT_LENGTH} characters).")
             else:
-                _save_issue(new_issue)
-                st.success("Issue submitted successfully!")
-                st.rerun()
+                _confirm_submit_issue(new_issue.strip())
