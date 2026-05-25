@@ -99,7 +99,7 @@ def render():
                 
                 st.session_state["success_info"] = f"✅ DEG analysis completed for '{group1_str}' vs '{group2}'!"
 
-                #st.rerun()
+                st.rerun()
 
         if st.session_state.get("deg_done",False):
             st.success(st.session_state.get("success_info",""))
