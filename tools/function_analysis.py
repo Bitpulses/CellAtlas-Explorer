@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-@st.cache_data(max_entries=2)
+@st.cache_data(max_entries=None)
 def enrich_analysis(genes, org, gene_set):
     import gseapy as gp
     """
@@ -20,10 +20,10 @@ def enrich_analysis(genes, org, gene_set):
 
     return go
 
-@st.cache_data(max_entries=2)
+@st.cache_data(max_entries=None)
 def gsea_analysis(data, org, gene_set):
     import gseapy as gp
-    """
+    """None
     Perform GSEA Prerank analysis.
     
     Parameters:

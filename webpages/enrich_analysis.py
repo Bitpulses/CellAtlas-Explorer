@@ -136,7 +136,7 @@ def render():
             with fe_f4:
                 prerank_by = st.selectbox("Prerank By",['scores','logfoldchanges'],index=0,key="fe_f4_prerank_by")
 
-            @st.cache_data(max_entries=2)
+            @st.cache_data(max_entries=None)
             def preank_data(dataframe, prerank_by):
                 df_sort = dataframe.dropna(subset=[prerank_by]).sort_values(by=prerank_by, ascending=False)
                 return df_sort[['names', prerank_by]]

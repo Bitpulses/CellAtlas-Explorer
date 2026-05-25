@@ -205,7 +205,7 @@ def render():
             b_col1,b_col2 = st.columns(2)
             with b_col1:
                 if df is not None:
-                    @st.cache_data(max_entries=3)
+                    @st.cache_data(max_entries=None)
                     def convert_df(df):
                         return df.to_csv(index=False).encode('utf-8-sig')
                     csv = convert_df(df)
@@ -245,12 +245,12 @@ def render():
         from utils.render2svg import render_matplotlib_fig_to_svg
         from plotting.degvis import plot_diffpct
 
-        @st.cache_data(max_entries=2)
+        @st.cache_data(max_entries=None)
         def get_volcano_svg(df, logfc_cutoff, padj_cutoff):
             fig = plot_volcano(df, logfc_cutoff, padj_cutoff)
             svg_data = render_matplotlib_fig_to_svg(fig)
             return svg_data
-        @st.cache_data(max_entries=2)
+        @st.cache_data(max_entries=None)
         def get_diffpct_svg(df, logfc_cutoff, padj_cutoff,colormap):
             fig = plot_diffpct(df, logfc_cutoff, padj_cutoff,colormap)
             svg_data = render_matplotlib_fig_to_svg(fig)
