@@ -14,6 +14,8 @@ def init():
     if "pipeline" not in st.session_state:
         st.session_state.pipeline = {
             "qc": False,
+            "subset": False,
+            "undo_subset": False,
             "norm": False,
             "hvg": False,
             "scale": False,
@@ -92,42 +94,77 @@ def render():
 
         run_qc = step_button("Apply QC Filtering", "qc", True)
         if run_qc:
-            mask = (
-                (adata.obs["n_genes_by_counts"] > min_genes) &
-                (adata.obs["n_genes_by_counts"] < max_genes) &
-                (adata.obs["total_counts"] > min_counts) &
-                (adata.obs["total_counts"] < max_counts) &
-                (adata.obs["pct_counts_mt"] < max_mt) &
-                (adata.obs["pct_counts_hb"] < max_hb)
-            )
+            with st.spinner("⏳ Running..."):
+                mask = (
+                    (adata.obs["n_genes_by_counts"] > min_genes) &
+                    (adata.obs["n_genes_by_counts"] < max_genes) &
+                    (adata.obs["total_counts"] > min_counts) &
+                    (adata.obs["total_counts"] < max_counts) &
+                    (adata.obs["pct_counts_mt"] < max_mt) &
+                    (adata.obs["pct_counts_hb"] < max_hb)
+                )
 
-            adata = adata[mask]
-            
-            pipeline["qc"] = True            
+                adata = adata[mask]
+                
+                pipeline["qc"] = True            
 
-            st.rerun() 
+                st.rerun() 
 
         if pipeline["qc"]:
             c1, c2 = st.columns(2)
             c1.metric("Cells", f"{adata.n_obs:,}")
             c2.metric("Genes", f"{adata.n_vars:,}")
+    # =========================
+    # Subset of celltype
+    # =========================
+    with st.expander("🧩 Subset of Column"):
 
+        g1, g2, g3, g4, g5, g6 = st.columns(6)
+        with g1:
+            subset_by = st.selectbox(
+                "Subset By:",
+                adata.obs.select_dtypes(include=['category','object']).columns,
+                key="g1_col_1")
+
+        with g2:
+            subset_of = st.selectbox(
+                "Subset Of:",
+                adata.obs[subset_by].unique(),
+                key="g1_col_2")
+
+        run = step_button("Run Subset", "subset", pipeline["subset"])
+
+        if run:
+            st.session_state.adata_proc = adata[adata.obs[subset_by] == subset_of].copy()
+
+            pipeline["subset"] = True
+            st.rerun() 
+        run_undo = step_button("Run Undo Subset","undo_subset",pipeline["undo_subset"])
+
+        if run_undo:
+             from utils.load_data import get_adata
+             st.session_state.adata_proc = get_adata().copy()
+
+             pipeline["undo_subset"] = True
+             st.rerun() 
+    
     # =========================
     # Normalization
     # =========================
     with st.expander("⚙️ Normalization"):
 
-        run = step_button("Run Normalization", "norm", pipeline["qc"])
+        run = step_button("Run Normalization", "norm", pipeline["norm"])
 
         if run:
-            sc.pp.normalize_total(adata, target_sum=1e4)
-            sc.pp.log1p(adata)
-            #adata.layers['log1p_norm'] = adata.X.copy()
+            with st.spinner("⏳ Running..."):
+                sc.pp.normalize_total(adata, target_sum=1e4)
+                sc.pp.log1p(adata)
+                #adata.layers['log1p_norm'] = adata.X.copy()
 
-            #st.session_state.adata_proc = adata
+                #st.session_state.adata_proc = adata
 
-            pipeline["norm"] = True
-            st.rerun() 
+                pipeline["norm"] = True
+                st.rerun() 
 
     # =========================
     # HVG
@@ -136,13 +173,14 @@ def render():
 
         n_top_genes = st.slider("HVG number", 500, 5000, 2000)
 
-        run = step_button("Run HVG", "hvg", pipeline["norm"])
+        run = step_button("Run HVG", "hvg", pipeline["hvg"])
 
         if run:
-            sc.pp.highly_variable_genes(adata, n_top_genes=n_top_genes)
-            pipeline["hvg"] = True
+            with st.spinner("⏳ Running..."):
+                sc.pp.highly_variable_genes(adata, n_top_genes=n_top_genes)
+                pipeline["hvg"] = True
 
-            st.rerun()
+                st.rerun()
 
     # =========================
     # Scale
@@ -151,13 +189,14 @@ def render():
 
         max_value = st.number_input("Max scale value", value=10)
 
-        run = step_button("Run Scale", "scale", pipeline["hvg"])
+        run = step_button("Run Scale", "scale", pipeline["scale"])
 
         if run:
-            sc.pp.scale(adata, max_value=max_value)
-            #adata.layers['scaled'] = adata.X.copy()
-            pipeline["scale"] = True
-            st.rerun()
+            with st.spinner("⏳ Running..."):
+                sc.pp.scale(adata, max_value=max_value)
+                #adata.layers['scaled'] = adata.X.copy()
+                pipeline["scale"] = True
+                st.rerun()
 
     # =========================
     # PCA
@@ -171,12 +210,13 @@ def render():
 
         n_pcs = st.slider("Number of PCs", 10, 100, 50)
 
-        run = step_button("Run PCA", "pca", pipeline["scale"])
+        run = step_button("Run PCA", "pca", pipeline["pca"])
 
         if run:
-            sc.tl.pca(adata, n_comps=n_pcs)
-            pipeline["pca"] = True
-            st.rerun()
+            with st.spinner("⏳ Running..."):
+                sc.tl.pca(adata, n_comps=n_pcs)
+                pipeline["pca"] = True
+                st.rerun()
 
     # =========================
     # Harmony
@@ -185,22 +225,23 @@ def render():
 
         batch_key = st.selectbox("Batch key", adata.obs.columns)
 
-        run = step_button("Run Harmony", "harmony", pipeline["pca"])
+        run = step_button("Run Harmony", "harmony", pipeline["harmony"])
 
         if run:
-            if "X_pca_harmony" in adata.obsm:
-                del adata.obsm["X_pca_harmony"]
+            with st.spinner("⏳ Running..."):
+                if "X_pca_harmony" in adata.obsm:
+                    del adata.obsm["X_pca_harmony"]
 
-            sce.pp.harmony_integrate(
-                adata,
-                key=batch_key,
-                basis="X_pca",
-                adjusted_basis="X_pca_harmony"
-            )
+                sce.pp.harmony_integrate(
+                    adata,
+                    key=batch_key,
+                    basis="X_pca",
+                    adjusted_basis="X_pca_harmony"
+                )
 
-            pipeline["harmony"] = True
+                pipeline["harmony"] = True
 
-            st.rerun()
+                st.rerun()
 
     # =========================
     # Clustering
@@ -210,14 +251,15 @@ def render():
         n_neighbors = st.slider("Neighbors", 5, 50, 15)
         resolution = st.slider("Resolution", 0.1, 2.0, 1.0)
 
-        run = step_button("Run Clustering", "cluster", pipeline["pca"])
+        run = step_button("Run Clustering", "cluster", pipeline["cluster"])
 
         if run:
-            sc.pp.neighbors(adata, n_neighbors=n_neighbors)
-            sc.tl.leiden(adata, resolution=resolution)
-            pipeline["cluster"] = True
+            with st.spinner("⏳ Running..."):
+                sc.pp.neighbors(adata, n_neighbors=n_neighbors)
+                sc.tl.leiden(adata, resolution=resolution)
+                pipeline["cluster"] = True
 
-            st.rerun()
+                st.rerun()
 
     # =========================
     # UMAP
@@ -227,10 +269,11 @@ def render():
         run = step_button("Run UMAP", "umap", pipeline["cluster"])
 
         if run:
-            sc.tl.umap(adata)
-            pipeline["umap"] = True
+            with st.spinner("⏳ Running..."):
+                sc.tl.umap(adata)
+                pipeline["umap"] = True
 
-            st.rerun()
+                st.rerun()
 
     # =========================
     # Visualization
