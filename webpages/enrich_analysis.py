@@ -42,7 +42,7 @@ def render():
                 regulated = st.selectbox(
                     "Regulated Direction",
                     ['UP and DN','UP','NS',"DN"],
-                    index = 0
+                    index = 1
                 )
                 
             
