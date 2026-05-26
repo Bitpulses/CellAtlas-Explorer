@@ -117,7 +117,7 @@ def render():
     # =========================
     # Subset of celltype
     # =========================
-    with st.expander("🧩 Subset of Column"):
+    with st.expander("🧩 Subset of Column",expanded=True):
 
         g1, g2, g3, g4, g5, g6 = st.columns(6)
         with g1:
