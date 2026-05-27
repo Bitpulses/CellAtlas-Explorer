@@ -1,8 +1,8 @@
 import os
 import sys
 import argparse
+import warnings
 
-import time
 from setproctitle import setproctitle
 from rich.console import Console
 from rich.text import Text
@@ -67,8 +67,18 @@ def setup_streamlit_mode():
     setproctitle(PROCESS_NAME)
 
     os.environ["STREAMLIT_SERVER_HEADLESS"] = "true"
-    #sys.stdout = open(os.devnull, 'w')
-    #sys.stderr = open(os.devnull, 'w')
+
+        # Silence all underlying Python warnings (Pandas, NumPy, etc.) via env vars.
+    # This ensures that scripts secondary-loaded by Streamlit CLI inherit this rule,
+    # completely preventing source code paths from being exposed in FutureWarnings.
+    os.environ["PYTHONWARNINGS"] = "ignore"
+
+        # Fallback active-process warning filter (Double Insurance)
+    warnings.filterwarnings("ignore")
+
+        # All to devnull
+    # sys.stdout = open(os.devnull, 'w')
+    # sys.stderr = open(os.devnull, 'w')
 
 def run_app(port):
     from streamlit.web.cli import main
