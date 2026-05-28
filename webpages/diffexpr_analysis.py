@@ -98,9 +98,7 @@ def render():
                 group1_str = ", ".join(group1) if isinstance(group1, list) else group1
                 
                 st.session_state["success_info"] = f"✅ DEG analysis completed for '{group1_str}' vs '{group2}'!"
-
                 st.rerun()
-
         if st.session_state.get("deg_done",False):
             st.success(st.session_state.get("success_info",""))
 
@@ -205,7 +203,7 @@ def render():
             b_col1,b_col2 = st.columns(2)
             with b_col1:
                 if df is not None:
-                    @st.cache_data(max_entries=None)
+                    @st.cache_data(max_entries=25)
                     def convert_df(df):
                         return df.to_csv(index=False).encode('utf-8-sig')
                     csv = convert_df(df)
@@ -245,12 +243,12 @@ def render():
         from utils.render2svg import render_matplotlib_fig_to_svg
         from plotting.degvis import plot_diffpct
 
-        @st.cache_data(max_entries=None)
+        @st.cache_data(max_entries=25)
         def get_volcano_svg(df, logfc_cutoff, padj_cutoff):
             fig = plot_volcano(df, logfc_cutoff, padj_cutoff)
             svg_data = render_matplotlib_fig_to_svg(fig)
             return svg_data
-        @st.cache_data(max_entries=None)
+        @st.cache_data(max_entries=25)
         def get_diffpct_svg(df, logfc_cutoff, padj_cutoff,colormap):
             fig = plot_diffpct(df, logfc_cutoff, padj_cutoff,colormap)
             svg_data = render_matplotlib_fig_to_svg(fig)
@@ -280,12 +278,12 @@ def render():
         g_col1, g_col2, g_col3, g_col4, g_col5, g_col6 = st.columns(6)
         
         with g_col1:
-            genes_plot_type = st.selectbox("Gene Plot Type", ['Dotplot','Heatmap'], index=0)
+            genes_plot_type = st.selectbox("Gene Plot Type", ['Dotplot','Heatmap'], index=0,key="g_col1_groupby")
         with g_col2:
             #columns_list = adata.obs.select_dtypes(include=['category','object']).columns
             group_by = st.selectbox("Group By", options=options_col, index=default_col_index, key="g_col2_groupby")
         with g_col3:
-            top_n_per_group = st.number_input("Top Genes Number",min_value=0,max_value=30,value=5,step=1)
+            top_n_per_group = st.number_input("Top Genes Number",min_value=0,max_value=30,value=5,step=1,key="g_col3_groupby")
         with g_col4:
            expr_cmap = st.selectbox("Colormap (cmap)", ["viridis", "magma", "RdBu_r","coolwarm","bwr","PiYG","YlGnBu", "Spectral_r", "hot"],index=2,key="g_col4_colormap", )
 
@@ -297,7 +295,7 @@ def render():
                 .head(top_n_per_group)
             )
         with g_col6:
-            standard_scale = st.selectbox("standard_scale",['None','var','obs'], index=0)
+            standard_scale = st.selectbox("standard_scale",['None','var','obs'], index=0,key="g_col6_groupby")
             
         genes_plot = df_plotted["names"].unique().tolist()
 
