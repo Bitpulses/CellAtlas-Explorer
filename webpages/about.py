@@ -367,9 +367,18 @@ def render():
     ```
 
     #### 2. Launch the app
+    ##### 2.1 Install
     ```bash
-    pip install -r requirements.txt
-    streamlit run app.py
+    mkdir cellatals_explorer
+    cd cellatlas_explorer 
+    cp /CellAtlas_Explorer_Distribution/luncher/cellatlas_explorer_luncher_v0.12.tar.gz
+    
+    tar –xvzf cellatlas_explorer_luncher_v0.12.tar.gz
+    ```
+    ##### 2.2 Lunch
+    ```bash
+    ./submit_slrum_jobs.sh # submit to slrum cluster
+    ./cellatlas_explorer_luncher # lunch to local
     ```
 
     #### 3. Process your data
