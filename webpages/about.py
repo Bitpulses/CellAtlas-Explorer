@@ -367,7 +367,7 @@ def render():
     ```
 
     #### 2. Launch the app
-    ##### 2.1 Install
+    ##### 2.1. Install
     ```bash
     mkdir cellatals_explorer
     cd cellatlas_explorer 
@@ -375,7 +375,7 @@ def render():
     
     tar –xvzf cellatlas_explorer_luncher_v0.12.tar.gz
     ```
-    ##### 2.2 Lunch
+    ##### 2.2. Lunch
     ```bash
     ./submit_slrum_jobs.sh # submit to slrum cluster
     ./cellatlas_explorer_luncher # lunch to local
